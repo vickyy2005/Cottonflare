@@ -1,0 +1,593 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ExternalLink,
+  LogOut,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import { Product } from "@/types/store";
+import { formatINR } from "@/components/ProductCard";
+import { useStore } from "@/context/StoreContext";
+
+const STUDIO_IMAGES = [
+  "/images/sunflower-bundle.jpg",
+  "/images/love-bundle.jpg",
+  "/images/rose-pot.jpg",
+  "/images/jumbo-rose-bouquet.jpg",
+  "/images/jumbo-tulip-bouquet.jpg",
+  "/images/jumbo-sunflower-bouquet.jpg",
+  "/images/hair-gajra.jpg",
+  "/images/hair-clutcher-set.jpg",
+  "/images/gift-box-basket.jpg",
+  "/images/crochet-basket.jpg",
+  "/images/crochet-character.jpg",
+];
+
+interface ProductFormState {
+  id?: string;
+  name: string;
+  description: string;
+  price: string;
+  originalPrice: string;
+  categorySlug: string;
+  sectionTag: Product["sectionTag"];
+  image: string;
+  variants: string;
+  isBestSeller: boolean;
+}
+
+const EMPTY_FORM: ProductFormState = {
+  name: "",
+  description: "",
+  price: "799",
+  originalPrice: "1299",
+  categorySlug: "jumbo-bouquets",
+  sectionTag: "best-sellers",
+  image: STUDIO_IMAGES[0],
+  variants: "Standard Wrap, Gift Box (+Rs. 149)",
+  isBestSeller: true,
+};
+
+export default function AdminProductsPage() {
+  const { categories, refreshStore, showToast } = useStore();
+
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [email, setEmail] = useState("admin@cottonflare.in");
+  const [password, setPassword] = useState("cottonflare-admin");
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [query, setQuery] = useState("");
+  const [modalMode, setModalMode] = useState<"add" | "edit" | null>(null);
+  const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+
+  const loadProducts = useCallback(async () => {
+    const res = await fetch("/api/products", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      setProducts(data.products || []);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/admin/auth", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        setAuthenticated(Boolean(d.authenticated));
+        if (d.authenticated) loadProducts();
+      })
+      .catch(() => setAuthenticated(false));
+  }, [loadProducts]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    const res = await fetch("/api/admin/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setLoginError(data.error || "Invalid credentials");
+      return;
+    }
+    setAuthenticated(true);
+    await loadProducts();
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/admin/auth", { method: "DELETE" });
+    setAuthenticated(false);
+  };
+
+  const openAdd = () => {
+    setForm(EMPTY_FORM);
+    setModalMode("add");
+  };
+
+  const openEdit = (p: Product) => {
+    setForm({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      price: String(p.price),
+      originalPrice: String(p.originalPrice),
+      categorySlug: p.categorySlug,
+      sectionTag: p.sectionTag,
+      image: p.image,
+      variants: p.variants.join(", "),
+      isBestSeller: p.isBestSeller,
+    });
+    setModalMode("edit");
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    const payload = {
+      name: form.name,
+      description: form.description,
+      price: Number(form.price),
+      originalPrice: Number(form.originalPrice),
+      categorySlug: form.categorySlug,
+      sectionTag: form.sectionTag,
+      image: form.image,
+      images: [form.image],
+      stock: 20,
+      variants: form.variants
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      isBestSeller: form.isBestSeller,
+    };
+
+    try {
+      if (modalMode === "edit" && form.id) {
+        const res = await fetch(`/api/products/${form.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) showToast("Product updated!");
+      } else {
+        const res = await fetch("/api/products", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) showToast("Product added!");
+      }
+      setModalMode(null);
+      await Promise.all([loadProducts(), refreshStore()]);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      showToast("Product deleted");
+      await Promise.all([loadProducts(), refreshStore()]);
+    }
+  };
+
+  const filtered = useMemo(() => {
+    if (!query.trim()) return products;
+    const q = query.trim().toLowerCase();
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.categorySlug.toLowerCase().includes(q)
+    );
+  }, [products, query]);
+
+  if (authenticated === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-neutral-500">
+        Loading Admin Panel...
+      </div>
+    );
+  }
+
+  /* SIMPLE ADMIN LOGIN */
+  if (!authenticated) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-[#FDE8EF] via-[#FDF7F0] to-[#FAF2E9] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-[0_20px_50px_rgba(184,35,52,0.12)] overflow-hidden">
+          <div className="bg-gradient-to-r from-[#F9D8DF] via-[#FDE8EF] to-[#F9D8DF] px-7 py-6 text-center border-b border-white">
+            <div className="w-16 h-16 rounded-full bg-white border-2 border-white shadow-md overflow-hidden mx-auto mb-3">
+              <img
+                src="/images/cotton-flare-logo.png"
+                alt="Cotton Flare"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <h1 className="text-lg font-bold text-[#222222]">
+              Cotton Flare Product Admin
+            </h1>
+            <p className="text-xs text-[#6B4853] mt-0.5">
+              Sign in to add, edit, or delete products
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="p-7 space-y-4">
+            {loginError && (
+              <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl">
+                {loginError}
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-semibold text-[#333] mb-1.5">
+                Admin Email
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full border border-neutral-300 bg-[#FDF7F0]/50 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#B82334] focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#333] mb-1.5">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full border border-neutral-300 bg-[#FDF7F0]/50 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#B82334] focus:bg-white"
+              />
+            </div>
+            <div className="text-[11px] text-neutral-600 bg-[#FAF2E9] p-3 rounded-xl border border-[#EFE2D5]">
+              Demo login: <code>admin@cottonflare.in</code> /{" "}
+              <code>cottonflare-admin</code>
+            </div>
+            <button
+              type="submit"
+              className="w-full bg-gradient-to-r from-[#B82334] to-[#E65A4F] hover:from-[#991B29] hover:to-[#C94338] text-white text-xs font-semibold uppercase tracking-wider py-3.5 rounded-xl shadow-sm transition-all cursor-pointer"
+            >
+              Sign In
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  /* SIMPLE PRODUCT MANAGER */
+  return (
+    <div className="min-h-screen bg-[#FDF7F0] text-[#222222]">
+      {/* Simple Top Bar */}
+      <header className="bg-[#F9D8DF]/85 backdrop-blur-xl border-b border-white/80 sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-full bg-white border border-white shadow-sm overflow-hidden shrink-0">
+              <img
+                src="/images/cotton-flare-logo.png"
+                alt="Cotton Flare"
+                className="w-full h-full object-cover"
+              />
+            </span>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-[#2D1820]">
+                Cotton Flare Products
+              </h1>
+              <p className="text-[11px] text-[#6B4853]">
+                {products.length} products in store
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={openAdd}
+              className="bg-gradient-to-r from-[#B82334] to-[#E65A4F] hover:from-[#991B29] hover:to-[#C94338] text-white text-xs font-semibold uppercase tracking-wider px-4 py-2.5 rounded-full shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Product</span>
+            </button>
+            <Link
+              href="/"
+              target="_blank"
+              className="bg-white/75 hover:bg-white border border-white text-xs font-semibold px-3.5 py-2.5 rounded-full inline-flex items-center gap-1.5 transition-colors"
+            >
+              <span className="hidden sm:inline">Storefront</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="bg-white/75 hover:bg-white border border-white text-[#8C1D2B] text-xs font-semibold px-3.5 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+        {/* Search */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative w-full sm:w-80">
+            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search products..."
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#EFE6DE] rounded-full text-xs focus:outline-none focus:border-[#B82334]"
+            />
+          </div>
+          <span className="text-xs text-neutral-500">
+            Showing {filtered.length} of {products.length} products
+          </span>
+        </div>
+
+        {/* Clean Product Table */}
+        <div className="bg-white border border-[#EFE6DE] rounded-2xl overflow-x-auto shadow-xs">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#FAF5EF] border-b border-[#EFE6DE] text-neutral-600 uppercase tracking-wider">
+              <tr>
+                <th className="px-5 py-3.5">Product</th>
+                <th className="px-5 py-3.5">Collection</th>
+                <th className="px-5 py-3.5">Price</th>
+                <th className="px-5 py-3.5 text-right">Edit / Delete</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {filtered.map((prod) => (
+                <tr key={prod.id} className="hover:bg-[#FDF7F0]/60">
+                  <td className="px-5 py-3.5">
+                    <div className="flex items-center gap-3.5">
+                      <img
+                        src={prod.image}
+                        alt={prod.name}
+                        className="w-12 h-12 rounded-xl object-cover bg-[#F7F1E8] shrink-0"
+                      />
+                      <div>
+                        <p className="font-semibold text-sm text-[#222]">
+                          {prod.name}
+                        </p>
+                        <p className="text-[11px] text-neutral-500 line-clamp-1 max-w-md">
+                          {prod.description}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3.5 capitalize font-medium text-neutral-700">
+                    {prod.categorySlug.replace("-", " ")}
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <span className="font-bold text-sm text-[#C63B2B]">
+                      {formatINR(prod.price)}
+                    </span>
+                    {prod.originalPrice > prod.price && (
+                      <span className="block text-[11px] text-neutral-400 line-through">
+                        {formatINR(prod.originalPrice)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-5 py-3.5 text-right">
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(prod)}
+                        className="inline-flex items-center gap-1 bg-[#FAF2E9] hover:bg-[#F9D8DF] text-[#222] hover:text-[#B82334] font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(prod.id)}
+                        className="inline-flex items-center gap-1 bg-red-50 hover:bg-red-100 text-red-700 font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </main>
+
+      {/* ADD / EDIT PRODUCT MODAL */}
+      {modalMode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]">
+          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+            <div className="px-5 py-4 bg-[#F9D8DF] flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#222]">
+                {modalMode === "edit" ? "Edit Product" : "Add New Product"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalMode(null)}
+                className="p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="p-5 space-y-3.5 text-xs">
+              <div>
+                <label className="block font-semibold mb-1">
+                  Product Name *
+                </label>
+                <input
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="Pastel Tulip Mini Pot"
+                  className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Sale Price (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={form.price}
+                    onChange={(e) =>
+                      setForm({ ...form, price: e.target.value })
+                    }
+                    className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">MRP (₹) *</label>
+                  <input
+                    type="number"
+                    required
+                    value={form.originalPrice}
+                    onChange={(e) =>
+                      setForm({ ...form, originalPrice: e.target.value })
+                    }
+                    className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Collection</label>
+                  <select
+                    value={form.categorySlug}
+                    onChange={(e) =>
+                      setForm({ ...form, categorySlug: e.target.value })
+                    }
+                    className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-sm bg-white"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Home Section
+                  </label>
+                  <select
+                    value={form.sectionTag}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        sectionTag: e.target.value as Product["sectionTag"],
+                      })
+                    }
+                    className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-sm bg-white"
+                  >
+                    <option value="best-sellers">Best Sellers</option>
+                    <option value="jumbo-bouquets">Jumbo Bouquets</option>
+                    <option value="hair-accessories">Hair Accessories</option>
+                    <option value="catalogue">Catalogue Only</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">
+                  Style Options (comma-separated)
+                </label>
+                <input
+                  value={form.variants}
+                  onChange={(e) =>
+                    setForm({ ...form, variants: e.target.value })
+                  }
+                  placeholder="Standard Wrap, Gift Box (+Rs. 149)"
+                  className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">
+                  Product Image (pick studio photo or paste URL)
+                </label>
+                <div className="flex gap-2 overflow-x-auto pb-2">
+                  {STUDIO_IMAGES.map((img) => (
+                    <button
+                      key={img}
+                      type="button"
+                      onClick={() => setForm({ ...form, image: img })}
+                      className={`w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer ${
+                        form.image === img
+                          ? "border-[#B82334]"
+                          : "border-transparent"
+                      }`}
+                    >
+                      <img
+                        src={img}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+                <input
+                  value={form.image}
+                  onChange={(e) => setForm({ ...form, image: e.target.value })}
+                  className="w-full border border-neutral-300 rounded-xl px-3 py-1.5 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm({ ...form, description: e.target.value })
+                  }
+                  className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={form.isBestSeller}
+                  onChange={(e) =>
+                    setForm({ ...form, isBestSeller: e.target.checked })
+                  }
+                />
+                <span>Feature in Best Sellers</span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full bg-gradient-to-r from-[#B82334] to-[#E65A4F] hover:from-[#991B29] hover:to-[#C94338] text-white text-xs font-semibold uppercase tracking-wider py-3 rounded-xl cursor-pointer"
+              >
+                {saving
+                  ? "Saving..."
+                  : modalMode === "edit"
+                  ? "Save Changes"
+                  : "Add Product"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
