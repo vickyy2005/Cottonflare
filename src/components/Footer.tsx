@@ -7,6 +7,8 @@ import { useStore } from "@/context/StoreContext";
 import { getWhatsAppUrl, WHATSAPP_CONTACT_NAME, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
 const INSTAGRAM_URL = "https://www.instagram.com/cottonflare_embroidery/";
+const YOUTUBE_URL =
+  "https://youtube.com/@cottonflare_embroidery?si=gaz2n5ySLd9nMW7s";
 const AMAZON_STORE_URL =
   "https://www.amazon.in/stores/CottonFlare/page/A117E5CE-9E4C-4370-BD32-0A6B2CF09034?utm_source=ig&utm_medium=social&utm_content=link_in_bio&fbclid=PAZXh0bgNhZW0CMTEAcGRvZgJzcnRjBmFwcF9pZA81NjcwNjczNDMzNTI0MjcAAadh3fJp2LFyjmJ9aupJOoVxKri8YtuqHHdNcHNTnbT0VpkQrrZ3vukQo4obDQ_aem_0LsbTSDtH7KdOedLwLo_0w";
 
@@ -83,6 +85,26 @@ export default function Footer() {
                   />
                 </svg>
                 <span>amazon.in</span>
+              </a>
+              <a
+                href={YOUTUBE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Cotton Flare on YouTube"
+                className="inline-flex items-center gap-1.5 bg-white/75 hover:bg-white border border-white/90 text-[#222222] text-xs font-medium px-3.5 py-1.5 rounded-full shadow-xs transition-all"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-4 h-4 shrink-0"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33Z"
+                    fill="#FF0000"
+                  />
+                  <path d="M9.75 15.02V8.48l5.75 3.27-5.75 3.27Z" fill="#FFFFFF" />
+                </svg>
+                <span>YouTube</span>
               </a>
               <a
                 href={getWhatsAppUrl("Hi Cotton Flare! I'd like to connect on WhatsApp.")}
