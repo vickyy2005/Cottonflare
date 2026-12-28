@@ -134,13 +134,12 @@ export async function POST(req: NextRequest) {
       typeof (error as { error?: { description?: unknown } }).error?.description === "string"
         ? (error as { error: { description: string } }).error.description
         : null;
-    return NextResponse.json(
-      {
-        error: rzpDesc
-          ? `Payment gateway error: ${rzpDesc}`
-          : "Failed to initiate checkout order.",
-      },
-      { status: 500 }
-    );
+    const msg =
+      rzpDesc
+        ? `Payment gateway error: ${rzpDesc}`
+        : error instanceof Error && error.message
+        ? error.message
+        : "Failed to initiate checkout order.";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

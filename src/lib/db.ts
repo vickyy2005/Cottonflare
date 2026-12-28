@@ -294,22 +294,32 @@ export async function createPendingOrder(order: Order): Promise<Order> {
         .select("*")
         .single();
 
-      if (!error && insertedOrder) {
-        await supabase.from("order_items").insert(
-          order.items.map((item) => ({
-            order_id: insertedOrder.id,
-            product_id: item.productId,
-            product_name: item.productName,
-            product_image: item.productImage,
-            variant: item.variant,
-            custom_note: item.customNote ?? null,
-            quantity: item.quantity,
-            unit_price: item.unitPrice,
-          }))
+      if (error || !insertedOrder) {
+        console.error("Supabase createPendingOrder error:", error);
+        throw new Error(
+          error?.message || "Failed to save order to database."
         );
-        return { ...order, id: String(insertedOrder.id) };
       }
+
+      const { error: itemsError } = await supabase.from("order_items").insert(
+        order.items.map((item) => ({
+          order_id: insertedOrder.id,
+          product_id: item.productId,
+          product_name: item.productName,
+          product_image: item.productImage,
+          variant: item.variant,
+          custom_note: item.customNote ?? null,
+          quantity: item.quantity,
+          unit_price: item.unitPrice,
+        }))
+      );
+      if (itemsError) {
+        console.error("Supabase order_items insert error:", itemsError);
+        throw new Error(itemsError.message);
+      }
+      return { ...order, id: String(insertedOrder.id) };
     }
+    throw new Error("Database admin client unavailable.");
   }
 
   const db = ensureLocalDb();
@@ -326,15 +336,20 @@ export async function markOrderPaidByRazorpayOrderId(
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseAdminClient();
     if (supabase) {
-      const { data: existing } = await supabase
+      const { data: existing, error: fetchError } = await supabase
         .from("orders")
         .select("*, order_items(*)")
         .eq("razorpay_order_id", razorpayOrderId)
         .single();
 
+      if (fetchError) {
+        console.error("Supabase markOrderPaid lookup error:", fetchError);
+        return null;
+      }
+
       if (existing) {
         if (existing.payment_status !== "PAID") {
-          await supabase
+          const { error: updateError } = await supabase
             .from("orders")
             .update({
               status: "PAID",
@@ -345,6 +360,11 @@ export async function markOrderPaidByRazorpayOrderId(
             })
             .eq("id", existing.id);
 
+          if (updateError) {
+            console.error("Supabase markOrderPaid update error:", updateError);
+            throw new Error(updateError.message);
+          }
+
           for (const item of existing.order_items ?? []) {
             await supabase.rpc("decrement_product_stock", {
               p_product_id: item.product_id,
@@ -354,6 +374,7 @@ export async function markOrderPaidByRazorpayOrderId(
         }
         return mapSupabaseOrder(existing, "PAID");
       }
+      return null;
     }
   }
 

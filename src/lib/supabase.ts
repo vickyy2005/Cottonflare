@@ -1,29 +1,34 @@
 import { createClient } from "@supabase/supabase-js";
 
+function cleanEnv(val?: string): string | undefined {
+  const cleaned = val?.trim().replace(/^["']|["']$/g, "");
+  return cleaned || undefined;
+}
+
 export function isSupabaseConfigured(): boolean {
   return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+    cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+      (cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ||
+        cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY))
   );
 }
 
 export function getSupabaseAnonKey(): string | undefined {
   return (
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ||
+    cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   );
 }
 
 export function getSupabaseBrowserClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const anonKey = getSupabaseAnonKey();
   if (!url || !anonKey) return null;
   return createClient(url, anonKey);
 }
 
 export function getSupabaseServerClient(accessToken?: string) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const anonKey = getSupabaseAnonKey();
   if (!url || !anonKey) return null;
   return createClient(url, anonKey, {
@@ -41,9 +46,9 @@ export function getSupabaseServerClient(accessToken?: string) {
 }
 
 export function getSupabaseAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const serviceKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY || getSupabaseAnonKey();
+    cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY) || getSupabaseAnonKey();
   if (!url || !serviceKey) return null;
   return createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
