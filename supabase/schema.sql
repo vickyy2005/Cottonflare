@@ -1,5 +1,5 @@
 -- Cotton Flare E-Commerce Database Schema for Supabase (PostgreSQL)
--- Run this in your Supabase SQL Editor when connecting your live Supabase project.
+-- Matches the migrations applied on the Cotton Flare Supabase project.
 
 create extension if not exists "pgcrypto";
 
@@ -15,14 +15,22 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
-create policy "Users can view own profile"
+create policy "Users can view own profile or admin views all"
   on public.profiles for select
-  using (auth.uid() = id);
+  to authenticated
+  using (
+    (select auth.uid()) = id
+    or ((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin'
+  );
 
 create policy "Users can update own non-role profile fields"
   on public.profiles for update
-  using (auth.uid() = id)
-  with check (auth.uid() = id and role = (select role from public.profiles where id = auth.uid()));
+  to authenticated
+  using ((select auth.uid()) = id)
+  with check (
+    (select auth.uid()) = id
+    and role = (select p.role from public.profiles p where p.id = (select auth.uid()))
+  );
 
 -- 2. Categories
 create table if not exists public.categories (
@@ -37,11 +45,13 @@ create table if not exists public.categories (
 alter table public.categories enable row level security;
 
 create policy "Public can view categories"
-  on public.categories for select using (true);
+  on public.categories for select to anon, authenticated using (true);
 
 create policy "Admins can manage categories"
   on public.categories for all
-  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
+  to authenticated
+  using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin')
+  with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
 
 -- 3. Products
 create table if not exists public.products (
@@ -57,7 +67,9 @@ create table if not exists public.products (
   image text not null,
   images jsonb not null default '[]'::jsonb,
   variants jsonb not null default '[]'::jsonb,
-  stock int not null default 10 check (stock >= 0),
+  specs jsonb not null default '[]'::jsonb,
+  highlights jsonb not null default '[]'::jsonb,
+  stock int not null default 20 check (stock >= 0),
   is_best_seller boolean not null default false,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
@@ -65,12 +77,19 @@ create table if not exists public.products (
 
 alter table public.products enable row level security;
 
-create policy "Public can view active products"
-  on public.products for select using (is_active = true);
+create policy "Public views active products and admins view all"
+  on public.products for select
+  to anon, authenticated
+  using (
+    is_active = true
+    or ((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin'
+  );
 
 create policy "Admins can manage products"
   on public.products for all
-  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
+  to authenticated
+  using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin')
+  with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
 
 -- 4. Orders & Order Items
 create table if not exists public.orders (
@@ -101,13 +120,18 @@ create table if not exists public.orders (
 
 alter table public.orders enable row level security;
 
-create policy "Customers can read own orders"
+create policy "Customers read own orders and admins read all"
   on public.orders for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using (
+    (select auth.uid()) = user_id
+    or ((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin'
+  );
 
-create policy "Admins can read and update all orders"
-  on public.orders for all
-  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
+create policy "Checkout can create pending orders"
+  on public.orders for insert
+  to anon, authenticated
+  with check (status = 'PENDING' and payment_status = 'CREATED');
 
 create table if not exists public.order_items (
   id uuid primary key default gen_random_uuid(),
@@ -116,19 +140,12 @@ create table if not exists public.order_items (
   product_name text not null,
   product_image text not null,
   variant text not null default 'Standard',
+  custom_note text,
   quantity int not null check (quantity > 0),
   unit_price numeric(10, 2) not null
 );
 
 alter table public.order_items enable row level security;
-
-create policy "Customers can read own order items"
-  on public.order_items for select
-  using (exists (select 1 from public.orders where id = order_id and user_id = auth.uid()));
-
-create policy "Admins can manage order items"
-  on public.order_items for all
-  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
 
 -- 5. Newsletter & Contact Messages
 create table if not exists public.newsletter_subscribers (
@@ -139,27 +156,18 @@ create table if not exists public.newsletter_subscribers (
 
 alter table public.newsletter_subscribers enable row level security;
 
-create policy "Anyone can subscribe to newsletter"
-  on public.newsletter_subscribers for insert with check (true);
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null,
+  subject text not null default 'Store Inquiry',
+  message text not null,
+  created_at timestamptz not null default now()
+);
 
-create policy "Admins can read subscribers"
-  on public.newsletter_subscribers for select
-  using (exists (select 1 from public.profiles where id = auth.uid() and role = 'admin'));
+alter table public.contact_messages enable row level security;
 
--- 6. Atomic Stock Decrement RPC (called by server/Edge Function after Razorpay verification)
-create or replace function public.decrement_product_stock(p_product_id uuid, p_qty int)
-returns boolean
-language plpgsql
-security definer
-as $$
-declare
-  updated_rows int;
-begin
-  update public.products
-  set stock = stock - p_qty
-  where id = p_product_id and stock >= p_qty;
-
-  get diagnostics updated_rows = row_count;
-  return updated_rows > 0;
-end;
-$$;
+-- 6. Supabase Storage Bucket
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('product-images', 'product-images', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true;

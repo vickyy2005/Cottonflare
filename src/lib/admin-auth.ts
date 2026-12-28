@@ -1,7 +1,9 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
+import { getSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase";
 
 const COOKIE_NAME = "cf_admin_session";
+const SUPABASE_TOKEN_COOKIE = "cf_sb_access_token";
 
 function getSessionSecret(): string {
   return (
@@ -43,10 +45,26 @@ export function verifyAdminToken(token: string | undefined): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
+export async function getAdminAccessToken(): Promise<string | undefined> {
+  const store = await cookies();
+  return store.get(SUPABASE_TOKEN_COOKIE)?.value;
+}
+
 export async function isAdminAuthenticated(): Promise<boolean> {
   const store = await cookies();
+
+  if (isSupabaseConfigured()) {
+    const sbToken = store.get(SUPABASE_TOKEN_COOKIE)?.value;
+    if (!sbToken) return false;
+    const supabase = getSupabaseServerClient(sbToken);
+    if (!supabase) return false;
+    const { data, error } = await supabase.auth.getUser(sbToken);
+    if (error || !data.user) return false;
+    return data.user.app_metadata?.role === "admin";
+  }
+
   const token = store.get(COOKIE_NAME)?.value;
   return verifyAdminToken(token);
 }
 
-export { COOKIE_NAME };
+export { COOKIE_NAME, SUPABASE_TOKEN_COOKIE };

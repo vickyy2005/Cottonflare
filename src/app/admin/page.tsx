@@ -9,6 +9,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { Product } from "@/types/store";
@@ -23,6 +24,7 @@ const STUDIO_IMAGES = [
   "/images/jumbo-tulip-bouquet.jpg",
   "/images/jumbo-sunflower-bouquet.jpg",
   "/images/hair-gajra.jpg",
+  "/images/pearl-lotus-hairpin.jpg",
   "/images/hair-clutcher-set.jpg",
   "/images/gift-box-basket.jpg",
   "/images/crochet-basket.jpg",
@@ -55,11 +57,11 @@ const EMPTY_FORM: ProductFormState = {
 };
 
 export default function AdminProductsPage() {
-  const { categories, refreshStore, showToast } = useStore();
+  const { categories, integrations, refreshStore, showToast } = useStore();
 
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
-  const [email, setEmail] = useState("admin@cottonflare.in");
-  const [password, setPassword] = useState("cottonflare-admin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -67,6 +69,7 @@ export default function AdminProductsPage() {
   const [modalMode, setModalMode] = useState<"add" | "edit" | null>(null);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const loadProducts = useCallback(async () => {
     const res = await fetch("/api/products", { cache: "no-store" });
@@ -105,6 +108,7 @@ export default function AdminProductsPage() {
 
   const handleLogout = async () => {
     await fetch("/api/admin/auth", { method: "DELETE" });
+    setPassword("");
     setAuthenticated(false);
   };
 
@@ -156,14 +160,24 @@ export default function AdminProductsPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        if (res.ok) showToast("Product updated!");
+        const resData = await res.json();
+        if (!res.ok) {
+          showToast(resData.error || "Could not update product");
+          return;
+        }
+        showToast("Product updated in Supabase!");
       } else {
         const res = await fetch("/api/products", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        if (res.ok) showToast("Product added!");
+        const resData = await res.json();
+        if (!res.ok) {
+          showToast(resData.error || "Could not add product");
+          return;
+        }
+        showToast("Product added to Supabase!");
       }
       setModalMode(null);
       await Promise.all([loadProducts(), refreshStore()]);
@@ -172,11 +186,40 @@ export default function AdminProductsPage() {
     }
   };
 
+  const handleImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Upload failed");
+        return;
+      }
+      setForm((prev) => ({ ...prev, image: data.url }));
+      showToast("Image uploaded to Supabase Storage!");
+    } finally {
+      setUploadingImage(false);
+      e.target.value = "";
+    }
+  };
+
   const handleDelete = async (id: string) => {
     const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
     if (res.ok) {
       showToast("Product deleted");
       await Promise.all([loadProducts(), refreshStore()]);
+    } else {
+      const data = await res.json();
+      showToast(data.error || "Delete failed");
     }
   };
 
@@ -234,6 +277,7 @@ export default function AdminProductsPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter admin email"
                 className="w-full border border-neutral-300 bg-[#FDF7F0]/50 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#B82334] focus:bg-white"
               />
             </div>
@@ -246,12 +290,9 @@ export default function AdminProductsPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
                 className="w-full border border-neutral-300 bg-[#FDF7F0]/50 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#B82334] focus:bg-white"
               />
-            </div>
-            <div className="text-[11px] text-neutral-600 bg-[#FAF2E9] p-3 rounded-xl border border-[#EFE2D5]">
-              Demo login: <code>admin@cottonflare.in</code> /{" "}
-              <code>cottonflare-admin</code>
             </div>
             <button
               type="submit"
@@ -280,9 +321,22 @@ export default function AdminProductsPage() {
               />
             </span>
             <div>
-              <h1 className="text-base sm:text-lg font-bold text-[#2D1820]">
-                Cotton Flare Products
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base sm:text-lg font-bold text-[#2D1820]">
+                  Cotton Flare Products
+                </h1>
+                <span
+                  className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${
+                    integrations.supabaseConfigured
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {integrations.supabaseConfigured
+                    ? "Supabase Live"
+                    : "Local Mode"}
+                </span>
+              </div>
               <p className="text-[11px] text-[#6B4853]">
                 {products.length} products in store
               </p>
@@ -520,9 +574,24 @@ export default function AdminProductsPage() {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">
-                  Product Image (pick studio photo or paste URL)
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block font-semibold">
+                    Product Image (upload to Supabase or pick preset)
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 bg-[#FAF2E9] hover:bg-[#F9D8DF] text-[#B82334] font-semibold px-3 py-1 rounded-full border border-[#F3C5CE] cursor-pointer transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>
+                      {uploadingImage ? "Uploading..." : "Upload Image"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleImageUpload}
+                      disabled={uploadingImage}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
                 <div className="flex gap-2 overflow-x-auto pb-2">
                   {STUDIO_IMAGES.map((img) => (
                     <button

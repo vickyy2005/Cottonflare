@@ -2,7 +2,12 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { INITIAL_STORE_DATA } from "@/lib/seed";
-import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase";
+import {
+  getSupabaseAdminClient,
+  getSupabaseServerClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase";
+import { getAdminAccessToken } from "@/lib/admin-auth";
 import {
   Category,
   ContactMessage,
@@ -54,6 +59,12 @@ function mapProductFromSupabase(row: Record<string, unknown>): Product {
     image: String(row.image),
     images: Array.isArray(row.images) ? (row.images as string[]) : [String(row.image)],
     variants: Array.isArray(row.variants) ? (row.variants as string[]) : ["Standard"],
+    specs: Array.isArray(row.specs)
+      ? (row.specs as { label: string; value: string }[])
+      : undefined,
+    highlights: Array.isArray(row.highlights)
+      ? (row.highlights as string[])
+      : undefined,
     stock: Number(row.stock ?? 0),
     isBestSeller: Boolean(row.is_best_seller),
     isActive: row.is_active !== false,
@@ -105,13 +116,14 @@ export async function getStoreData(): Promise<{
 
 export async function getAllProductsAdmin(): Promise<Product[]> {
   if (isSupabaseConfigured()) {
-    const supabase = getSupabaseAdminClient();
+    const token = await getAdminAccessToken();
+    const supabase = getSupabaseServerClient(token) || getSupabaseAdminClient();
     if (supabase) {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("products")
         .select("*")
         .order("created_at", { ascending: false });
-      if (data) return data.map((p) => mapProductFromSupabase(p));
+      if (!error && data) return data.map((p) => mapProductFromSupabase(p));
     }
   }
   return ensureLocalDb().products;
@@ -133,7 +145,8 @@ export async function createProduct(
   };
 
   if (isSupabaseConfigured()) {
-    const supabase = getSupabaseAdminClient();
+    const token = await getAdminAccessToken();
+    const supabase = getSupabaseServerClient(token);
     if (supabase) {
       const { data, error } = await supabase
         .from("products")
@@ -149,13 +162,18 @@ export async function createProduct(
           image: newProduct.image,
           images: newProduct.images,
           variants: newProduct.variants,
+          specs: newProduct.specs ?? [],
+          highlights: newProduct.highlights ?? [],
           stock: newProduct.stock,
           is_best_seller: newProduct.isBestSeller,
           is_active: newProduct.isActive,
         })
         .select("*")
         .single();
-      if (!error && data) return mapProductFromSupabase(data);
+      if (error) {
+        throw new Error(`Supabase createProduct error: ${error.message}`);
+      }
+      if (data) return mapProductFromSupabase(data);
     }
   }
 
@@ -169,11 +187,9 @@ export async function updateProduct(
   id: string,
   updates: Partial<Product>
 ): Promise<Product | null> {
-  const db = ensureLocalDb();
-  const idx = db.products.findIndex((p) => p.id === id);
-
   if (isSupabaseConfigured()) {
-    const supabase = getSupabaseAdminClient();
+    const token = await getAdminAccessToken();
+    const supabase = getSupabaseServerClient(token);
     if (supabase) {
       const payload: Record<string, unknown> = {};
       if (updates.name !== undefined) payload.name = updates.name;
@@ -188,6 +204,8 @@ export async function updateProduct(
       if (updates.image !== undefined) payload.image = updates.image;
       if (updates.variants !== undefined) payload.variants = updates.variants;
       if (updates.images !== undefined) payload.images = updates.images;
+      if (updates.specs !== undefined) payload.specs = updates.specs;
+      if (updates.highlights !== undefined) payload.highlights = updates.highlights;
       if (
         updates.price !== undefined &&
         updates.originalPrice !== undefined &&
@@ -203,10 +221,16 @@ export async function updateProduct(
         .eq("id", id)
         .select("*")
         .single();
-      if (!error && data) return mapProductFromSupabase(data);
+      if (error) {
+        throw new Error(`Supabase updateProduct error: ${error.message}`);
+      }
+      if (data) return mapProductFromSupabase(data);
+      return null;
     }
   }
 
+  const db = ensureLocalDb();
+  const idx = db.products.findIndex((p) => p.id === id);
   if (idx === -1) return null;
   const merged = { ...db.products[idx], ...updates };
   merged.discountPercent =
@@ -220,10 +244,14 @@ export async function updateProduct(
 
 export async function deleteProduct(id: string): Promise<boolean> {
   if (isSupabaseConfigured()) {
-    const supabase = getSupabaseAdminClient();
+    const token = await getAdminAccessToken();
+    const supabase = getSupabaseServerClient(token);
     if (supabase) {
       const { error } = await supabase.from("products").delete().eq("id", id);
-      if (!error) return true;
+      if (error) {
+        throw new Error(`Supabase deleteProduct error: ${error.message}`);
+      }
+      return true;
     }
   }
   const db = ensureLocalDb();
@@ -274,6 +302,7 @@ export async function createPendingOrder(order: Order): Promise<Order> {
             product_name: item.productName,
             product_image: item.productImage,
             variant: item.variant,
+            custom_note: item.customNote ?? null,
             quantity: item.quantity,
             unit_price: item.unitPrice,
           }))
@@ -467,6 +496,33 @@ export async function addContactMessage(
     id: `msg-${crypto.randomUUID().slice(0, 8)}`,
     createdAt: new Date().toISOString(),
   };
+
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseAdminClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("contact_messages")
+        .insert({
+          name: msg.name,
+          email: msg.email,
+          subject: msg.subject,
+          message: msg.message,
+        })
+        .select("*")
+        .single();
+      if (!error && data) {
+        return {
+          id: String(data.id),
+          name: String(data.name),
+          email: String(data.email),
+          subject: String(data.subject),
+          message: String(data.message),
+          createdAt: String(data.created_at),
+        };
+      }
+    }
+  }
+
   const db = ensureLocalDb();
   db.contacts.unshift(entry);
   saveLocalDb(db);

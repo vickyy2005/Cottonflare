@@ -9,13 +9,19 @@ export async function PATCH(
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const { id } = await context.params;
-  const body = await req.json();
-  const updated = await updateProduct(id, body);
-  if (!updated) {
-    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  try {
+    const { id } = await context.params;
+    const body = await req.json();
+    const updated = await updateProduct(id, body);
+    if (!updated) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+    return NextResponse.json({ product: updated });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to update product";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
-  return NextResponse.json({ product: updated });
 }
 
 export async function DELETE(
@@ -25,10 +31,16 @@ export async function DELETE(
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const { id } = await context.params;
-  const removed = await deleteProduct(id);
-  if (!removed) {
-    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  try {
+    const { id } = await context.params;
+    const removed = await deleteProduct(id);
+    if (!removed) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to delete product";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
-  return NextResponse.json({ success: true });
 }

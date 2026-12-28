@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Heart, MessageCircle, Minus, Plus, X } from "lucide-react";
+import { ChevronDown, Heart, MessageCircle, Minus, Plus, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { formatINR } from "@/components/ProductCard";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
@@ -21,6 +21,7 @@ export default function ProductModal() {
   const [selectedVariant, setSelectedVariant] = useState("");
   const [customNote, setCustomNote] = useState("");
   const [qty, setQty] = useState(1);
+  const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
     if (selectedProduct) {
@@ -28,6 +29,7 @@ export default function ProductModal() {
       setSelectedVariant(selectedProduct.variants[0] || "Standard");
       setCustomNote("");
       setQty(1);
+      setShowDetails(false);
     }
   }, [selectedProduct]);
 
@@ -118,6 +120,53 @@ export default function ProductModal() {
             <p className="mt-3 text-xs sm:text-sm text-neutral-600 leading-relaxed">
               {selectedProduct.description}
             </p>
+
+            {/* Expandable Product Specifications & About This Item */}
+            {(selectedProduct.specs?.length ||
+              selectedProduct.highlights?.length) && (
+              <div className="mt-3 border border-[#EFE6DE] rounded-xl bg-[#FDF7F0]/60 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowDetails((v) => !v)}
+                  className="w-full px-3.5 py-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8C1D2B] hover:bg-[#FCEEF1]/50 transition-colors cursor-pointer"
+                >
+                  <span>Product Details &amp; About This Item</span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      showDetails ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {showDetails && (
+                  <div className="px-3.5 pb-3 pt-1 space-y-3 border-t border-[#EFE6DE] text-xs text-neutral-700">
+                    {selectedProduct.specs &&
+                      selectedProduct.specs.length > 0 && (
+                        <dl className="grid grid-cols-1 gap-1.5 pt-1">
+                          {selectedProduct.specs.map((spec) => (
+                            <div
+                              key={spec.label}
+                              className="flex gap-2 text-[11px] leading-snug"
+                            >
+                              <dt className="font-semibold text-[#222] min-w-[92px] shrink-0">
+                                {spec.label}:
+                              </dt>
+                              <dd className="text-neutral-600">{spec.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                    {selectedProduct.highlights &&
+                      selectedProduct.highlights.length > 0 && (
+                        <ul className="space-y-1.5 list-disc pl-4 text-[11px] leading-relaxed text-neutral-600">
+                          {selectedProduct.highlights.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Variants */}
             {selectedProduct.variants.length > 0 && (

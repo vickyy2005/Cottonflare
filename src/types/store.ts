@@ -29,6 +29,8 @@ export interface Product {
   image: string;
   images: string[];
   variants: string[];
+  specs?: { label: string; value: string }[];
+  highlights?: string[];
   stock: number;
   isBestSeller: boolean;
   isActive: boolean;
