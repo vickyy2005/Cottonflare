@@ -129,9 +129,13 @@ export default function ContactPage() {
                     <MapPin className="w-4 h-4" />
                   </span>
                   <div>
-                    <p className="font-semibold text-[#222]">Dispatch Studio</p>
+                    <p className="font-semibold text-[#222]">Business Address</p>
                     <p className="text-neutral-600">
-                      Bengaluru &amp; Delhi NCR • Pan-India Delivery
+                      {settings.businessAddress ||
+                        "Raghubir Vihar, Gharaunda, Haryana - 132114"}
+                    </p>
+                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                      Pan-India Delivery
                     </p>
                   </div>
                 </div>

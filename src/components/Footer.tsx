@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Heart, Instagram, MessageCircle } from "lucide-react";
+import { ArrowRight, Heart, Instagram, Mail, MapPin, MessageCircle } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { getWhatsAppUrl, WHATSAPP_CONTACT_NAME, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
@@ -117,7 +117,22 @@ export default function Footer() {
                 <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
                 <span>{WHATSAPP_CONTACT_NAME} • {WHATSAPP_DISPLAY}</span>
               </a>
+              <a
+                href={`mailto:${settings.supportEmail}`}
+                className="inline-flex items-center gap-1.5 bg-white/70 hover:bg-white border border-white/90 text-[#9F2B55] text-xs font-medium px-3.5 py-1.5 rounded-full shadow-xs transition-all"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>{settings.supportEmail}</span>
+              </a>
             </div>
+
+            <p className="inline-flex items-start gap-1.5 text-xs text-[#5B3543] leading-relaxed">
+              <MapPin className="w-3.5 h-3.5 text-[#9F2B55] shrink-0 mt-0.5" />
+              <span>
+                {settings.businessAddress ||
+                  "Raghubir Vihar, Gharaunda, Haryana - 132114"}
+              </span>
+            </p>
           </div>
 
           {/* Column 2: Navigation */}

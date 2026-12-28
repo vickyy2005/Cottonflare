@@ -107,6 +107,7 @@ export interface ContactMessage {
 export interface StoreSettings {
   brandName: string;
   supportEmail: string;
+  businessAddress?: string;
   founderTitle: string;
   founderStory: string;
   founderName: string;

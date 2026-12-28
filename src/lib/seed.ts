@@ -4,7 +4,8 @@ import { AMAZON_STORE_PRODUCTS } from "@/lib/amazon-products";
 export const INITIAL_STORE_DATA: StoreDatabase = {
   settings: {
     brandName: "Cotton Flare",
-    supportEmail: "admin@cottonflare.in",
+    supportEmail: "cottonflareindia@gmail.com",
+    businessAddress: "Raghubir Vihar, Gharaunda, Haryana - 132114",
     founderTitle: "Thankyou Cotton Flare Family",
     founderStory:
       "We started this journey with a simple mission: to bring you the finest handcrafted crochet blooms with exceptional service. Every item we offer is carefully crafted by us by our own hands with lots of love.\n\nThank you for being part of our story.",
