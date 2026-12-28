@@ -63,7 +63,7 @@ const EMPTY_FORM: ProductFormState = {
 };
 
 export default function AdminProductsPage() {
-  const { categories, integrations, refreshStore, showToast } = useStore();
+  const { categories, refreshStore, showToast } = useStore();
 
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
@@ -171,7 +171,7 @@ export default function AdminProductsPage() {
           showToast(resData.error || "Could not update product");
           return;
         }
-        showToast("Product updated in Supabase!");
+        showToast("Product updated!");
       } else {
         const res = await fetch("/api/products", {
           method: "POST",
@@ -183,7 +183,7 @@ export default function AdminProductsPage() {
           showToast(resData.error || "Could not add product");
           return;
         }
-        showToast("Product added to Supabase!");
+        showToast("Product added!");
       }
       setModalMode(null);
       await Promise.all([loadProducts(), refreshStore()]);
@@ -211,7 +211,7 @@ export default function AdminProductsPage() {
         return;
       }
       setForm((prev) => ({ ...prev, image: data.url }));
-      showToast("Image uploaded to Supabase Storage!");
+      showToast("Image uploaded!");
     } finally {
       setUploadingImage(false);
       e.target.value = "";
@@ -327,22 +327,9 @@ export default function AdminProductsPage() {
               />
             </span>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold text-[#2D1820]">
-                  Cotton Flare Products
-                </h1>
-                <span
-                  className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${
-                    integrations.supabaseConfigured
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-amber-100 text-amber-800"
-                  }`}
-                >
-                  {integrations.supabaseConfigured
-                    ? "Supabase Live"
-                    : "Local Mode"}
-                </span>
-              </div>
+              <h1 className="text-base sm:text-lg font-bold text-[#2D1820]">
+                Cotton Flare Products
+              </h1>
               <p className="text-[11px] text-[#6B4853]">
                 {products.length} products in store
               </p>
@@ -582,7 +569,7 @@ export default function AdminProductsPage() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block font-semibold">
-                    Product Image (upload to Supabase or pick preset)
+                    Product Image (upload or pick preset)
                   </label>
                   <label className="inline-flex items-center gap-1.5 bg-[#FAF2E9] hover:bg-[#F9D8DF] text-[#B82334] font-semibold px-3 py-1 rounded-full border border-[#F3C5CE] cursor-pointer transition-colors">
                     <Upload className="w-3.5 h-3.5" />
