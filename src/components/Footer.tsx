@@ -194,9 +194,9 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom Copyright & Payment Badges */}
+        {/* Bottom Copyright */}
         <div className="border-t border-white/60 bg-[#F2B3C6]/35">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#4A2835]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-center text-xs text-[#4A2835]">
             <p className="inline-flex items-center gap-1.5">
               <span>{settings.copyrightText}</span>
               <span className="text-[#C84371]">•</span>
@@ -205,23 +205,6 @@ export default function Footer() {
                 <Heart className="w-3 h-3 text-[#C84371] fill-[#C84371]" />
               </span>
             </p>
-            <div className="flex items-center gap-2">
-              <span className="bg-[#1A1F71] text-white font-bold px-2.5 py-1 rounded-md text-[10px] shadow-xs">
-                VISA
-              </span>
-              <span className="bg-[#2D1820] text-white font-bold px-2.5 py-1 rounded-md text-[10px] shadow-xs">
-                MC
-              </span>
-              <span className="bg-[#006FCF] text-white font-bold px-2.5 py-1 rounded-md text-[10px] shadow-xs">
-                AMEX
-              </span>
-              <span className="bg-white text-[#222] border border-white font-bold px-2.5 py-1 rounded-md text-[10px] shadow-xs">
-                G Pay
-              </span>
-              <span className="bg-[#072654] text-[#528FF0] font-bold px-2.5 py-1 rounded-md text-[10px] shadow-xs">
-                Razorpay
-              </span>
-            </div>
           </div>
         </div>
       </div>
