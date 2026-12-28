@@ -29,6 +29,12 @@ const STUDIO_IMAGES = [
   "/images/gift-box-basket.jpg",
   "/images/crochet-basket.jpg",
   "/images/crochet-character.jpg",
+  "/images/cat-handkerchiefs.jpg",
+  "/images/cat-flowers.jpg",
+  "/images/cat-keychains.jpg",
+  "/images/cat-sew-on-patches.jpg",
+  "/images/cat-hoop-art.jpg",
+  "/images/cat-fridge-magnets.jpg",
 ];
 
 interface ProductFormState {
@@ -49,7 +55,7 @@ const EMPTY_FORM: ProductFormState = {
   description: "",
   price: "799",
   originalPrice: "1299",
-  categorySlug: "jumbo-bouquets",
+  categorySlug: "bouquets",
   sectionTag: "best-sellers",
   image: STUDIO_IMAGES[0],
   variants: "Standard Wrap, Gift Box (+Rs. 149)",
@@ -552,7 +558,7 @@ export default function AdminProductsPage() {
                     className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-sm bg-white"
                   >
                     <option value="best-sellers">Best Sellers</option>
-                    <option value="jumbo-bouquets">Jumbo Bouquets</option>
+                    <option value="jumbo-bouquets">Bouquets</option>
                     <option value="hair-accessories">Hair Accessories</option>
                     <option value="catalogue">Catalogue Only</option>
                   </select>

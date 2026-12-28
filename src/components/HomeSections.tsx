@@ -115,7 +115,10 @@ export default function HomeSections() {
     (p) => p.isBestSeller || p.sectionTag === "best-sellers"
   );
   const jumboBouquets = products.filter(
-    (p) => p.sectionTag === "jumbo-bouquets" || p.categorySlug === "jumbo-bouquets"
+    (p) =>
+      p.sectionTag === "jumbo-bouquets" ||
+      p.categorySlug === "bouquets" ||
+      p.categorySlug === "jumbo-bouquets"
   );
   const hairAccessories = products.filter(
     (p) =>
@@ -262,7 +265,7 @@ export default function HomeSections() {
                   <Link
                     key={`${cat.id}-${loopIdx}`}
                     href={`/catalogue?category=${encodeURIComponent(cat.slug)}`}
-                    className="group flex flex-col items-center shrink-0 w-32 sm:w-36 text-center bg-white/75 hover:bg-white/95 backdrop-blur-md border border-white/90 rounded-2xl p-3 sm:p-3.5 shadow-[0_6px_22px_rgba(184,35,52,0.06)] hover:shadow-[0_12px_28px_rgba(184,35,52,0.14)] hover:-translate-y-1 transition-all duration-300"
+                    className="group flex flex-col items-center shrink-0 w-36 sm:w-40 text-center bg-white/75 hover:bg-white/95 backdrop-blur-md border border-white/90 rounded-2xl p-3 sm:p-3.5 shadow-[0_6px_22px_rgba(184,35,52,0.06)] hover:shadow-[0_12px_28px_rgba(184,35,52,0.14)] hover:-translate-y-1 transition-all duration-300"
                   >
                     <div className="w-20 h-20 sm:w-[86px] sm:h-[86px] rounded-full p-[2.5px] bg-gradient-to-tr from-[#E66B4F] via-[#F29C79] to-[#B82334] shadow-sm">
                       <div className="w-full h-full rounded-full overflow-hidden bg-[#FAF3EB] border-2 border-white">
@@ -304,12 +307,12 @@ export default function HomeSections() {
         viewAllHref="/catalogue?filter=best-sellers"
       />
 
-      {/* 3. Jumbo Bouquets Carousel */}
+      {/* 3. Bouquets Carousel */}
       <ProductCarouselSection
-        title="Jumbo Bouquets"
+        title="Bouquets"
         subtitle="Statement handmade bouquets wrapped in luxury satin & craft paper"
         products={jumboBouquets}
-        viewAllHref="/catalogue?category=jumbo-bouquets"
+        viewAllHref="/catalogue?category=bouquets"
         tinted
       />
 

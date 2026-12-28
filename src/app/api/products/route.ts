@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
       description: String(body.description ?? ""),
       price,
       originalPrice: originalPrice >= price ? originalPrice : price,
-      categorySlug: String(body.categorySlug || "jumbo-bouquets"),
+      categorySlug: String(body.categorySlug || "bouquets"),
       sectionTag: body.sectionTag || "catalogue",
       image,
       images:
