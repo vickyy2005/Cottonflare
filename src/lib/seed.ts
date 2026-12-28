@@ -6,10 +6,10 @@ export const INITIAL_STORE_DATA: StoreDatabase = {
     brandName: "Cotton Flare",
     supportEmail: "cottonflareindia@gmail.com",
     businessAddress: "Raghubir Vihar, Gharaunda, Haryana - 132114",
-    founderTitle: "Thankyou Cotton Flare Family",
+    founderTitle: "About Us",
     founderStory:
-      "We started this journey with a simple mission: to bring you the finest handcrafted crochet blooms with exceptional service. Every item we offer is carefully crafted by us by our own hands with lots of love.\n\nThank you for being part of our story.",
-    founderName: "Vanshika Mittal – Founder",
+      "Hello!! I am Sangeeta Sahni, mother to a 6 year old and the hand behind every handmade gift you see here, living in a small town where life moves gentler.\n\nWhat started as a simple love for slow crafting soon turned into a passion for creating thoughtful, one-of-a-kind gifts. Every crochet piece and embroidered detail you see here is made entirely by hand, one stitch at a time, right from my small art studio.\n\nIn a world of mass-produced things, I believe the best gifts carry a piece of the maker's heart. Thank you for supporting my small-town dream and letting my stitches become a part of your special moments.",
+    founderName: "Sangeeta Sahni – Founder",
     founderImage: "/images/founder-studio.jpg",
     copyrightText: "© 2026, Cotton Flare. All Rights Reserved.",
     freeShippingThreshold: 999,
