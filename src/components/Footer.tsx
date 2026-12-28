@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { ArrowRight, Heart, Instagram, Mail, MapPin, MessageCircle } from "lucide-react";
+import { Heart, Instagram, Mail, MapPin, MessageCircle } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { getWhatsAppUrl, WHATSAPP_CONTACT_NAME, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
@@ -11,38 +11,14 @@ const AMAZON_STORE_URL =
   "https://www.amazon.in/stores/CottonFlare/page/A117E5CE-9E4C-4370-BD32-0A6B2CF09034?utm_source=ig&utm_medium=social&utm_content=link_in_bio&fbclid=PAZXh0bgNhZW0CMTEAcGRvZgJzcnRjBmFwcF9pZA81NjcwNjczNDMzNTI0MjcAAadh3fJp2LFyjmJ9aupJOoVxKri8YtuqHHdNcHNTnbT0VpkQrrZ3vukQo4obDQ_aem_0LsbTSDtH7KdOedLwLo_0w";
 
 export default function Footer() {
-  const { settings, showToast } = useStore();
-  const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubscribe = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        showToast(data.message || "Subscribed!");
-        setEmail("");
-      } else {
-        showToast(data.error || "Could not subscribe.");
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const { settings } = useStore();
 
   return (
     <footer className="mt-16 bg-gradient-to-br from-[#FDE8EF] via-[#F8CDD9] to-[#F3B5C8] backdrop-blur-xl border-t border-white/80 text-[#3B1F2A] shadow-[0_-8px_32px_rgba(184,59,102,0.08)]">
       <div className="bg-gradient-to-b from-white/45 via-white/10 to-transparent">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
           {/* Column 1: Brand Identity */}
-          <div className="lg:col-span-4 space-y-4">
+          <div className="md:col-span-2 lg:col-span-6 space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5 group">
               <span className="w-11 h-11 rounded-full bg-white border border-white shadow-sm overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
                 <img
@@ -136,7 +112,7 @@ export default function Footer() {
           </div>
 
           {/* Column 2: Navigation */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-3">
             <h4 className="text-[#9F2B55] text-[11px] font-bold tracking-[0.18em] uppercase mb-4">
               Navigation
             </h4>
@@ -177,7 +153,7 @@ export default function Footer() {
           </div>
 
           {/* Column 3: Information */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-3">
             <h4 className="text-[#9F2B55] text-[11px] font-bold tracking-[0.18em] uppercase mb-4">
               Information
             </h4>
@@ -215,40 +191,6 @@ export default function Footer() {
                 </Link>
               </li>
             </ul>
-          </div>
-
-          {/* Column 4: Frosted Pink Newsletter Card */}
-          <div className="lg:col-span-4">
-            <div className="bg-gradient-to-br from-white/75 to-[#FFF0F5]/75 backdrop-blur-md border border-white/90 rounded-2xl p-5 shadow-xs">
-              <h4 className="text-[#9F2B55] text-[11px] font-bold tracking-[0.18em] uppercase mb-1.5">
-                Newsletter Sign Up
-              </h4>
-              <p className="text-xs text-[#5B3543] mb-3.5">
-                Sign up for exclusive updates, seasonal blooms &amp; insider
-                offers.
-              </p>
-              <form
-                onSubmit={handleSubscribe}
-                className="flex items-center bg-white/90 rounded-full p-1 border border-[#F8D6E2] shadow-xs focus-within:ring-2 focus-within:ring-[#C84371]/25"
-              >
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address"
-                  className="flex-1 min-w-0 bg-transparent px-3.5 py-1.5 text-xs text-[#2D1820] placeholder:text-[#A37B8A] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="bg-gradient-to-r from-[#C84371] to-[#E66B93] hover:from-[#AD325D] hover:to-[#D4557E] text-white text-[11px] font-semibold uppercase tracking-wider px-4 py-2 rounded-full transition-all inline-flex items-center gap-1 shrink-0 cursor-pointer shadow-xs"
-                >
-                  <span>{submitting ? "..." : "Submit"}</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </form>
-            </div>
           </div>
         </div>
 
