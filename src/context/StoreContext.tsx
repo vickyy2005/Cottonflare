@@ -150,6 +150,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (loadingStore || !hydratedStorage || products.length === 0) return;
+    const validIds = new Set(products.map((p) => p.id));
+    setCart((prev) => {
+      const next = prev.filter((item) => validIds.has(item.productId));
+      return next.length === prev.length ? prev : next;
+    });
+    setWishlist((prev) => {
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [loadingStore, hydratedStorage, products]);
+
+  useEffect(() => {
     if (!hydratedStorage) return;
     localStorage.setItem("cf_cart", JSON.stringify(cart));
   }, [cart, hydratedStorage]);

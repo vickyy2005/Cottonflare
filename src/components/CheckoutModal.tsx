@@ -78,8 +78,15 @@ export default function CheckoutModal() {
 
   if (!isCheckoutOpen) return null;
 
+  const validCart = cart.filter((item) =>
+    products.some((p) => p.id === item.productId && p.isActive)
+  );
   const shippingFee =
-    cartSubtotal >= settings.freeShippingThreshold ? 0 : 79;
+    validCart.length === 0
+      ? 0
+      : cartSubtotal >= settings.freeShippingThreshold
+      ? 0
+      : 79;
   const totalAmount = cartSubtotal + shippingFee;
 
   const closeAll = () => {
@@ -123,6 +130,10 @@ export default function CheckoutModal() {
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (validCart.length === 0) {
+      setError("Your cart has no available items. Please add a product first.");
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -130,7 +141,7 @@ export default function CheckoutModal() {
       const res = await fetch("/api/checkout/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: cart, customer }),
+        body: JSON.stringify({ items: validCart, customer }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -342,10 +353,10 @@ export default function CheckoutModal() {
               {/* Order Summary Box */}
               <div className="bg-[#FAF7F5] rounded p-4 border border-neutral-200 space-y-2 text-xs">
                 <div className="font-semibold text-[#222] mb-1">
-                  Order Summary ({cart.reduce((s, i) => s + i.quantity, 0)}{" "}
+                  Order Summary ({validCart.reduce((s, i) => s + i.quantity, 0)}{" "}
                   items)
                 </div>
-                {cart.map((item) => {
+                {validCart.map((item) => {
                   const p = products.find((x) => x.id === item.productId);
                   if (!p) return null;
                   return (
@@ -381,7 +392,7 @@ export default function CheckoutModal() {
 
               <button
                 type="submit"
-                disabled={loading || cart.length === 0}
+                disabled={loading || validCart.length === 0}
                 className="w-full bg-[#B82334] hover:bg-[#991B29] disabled:bg-neutral-300 text-white text-xs font-semibold uppercase tracking-wider py-3.5 rounded-[3px] flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4" />
