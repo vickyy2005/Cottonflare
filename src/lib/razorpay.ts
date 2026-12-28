@@ -1,13 +1,25 @@
 import crypto from "crypto";
 import Razorpay from "razorpay";
 
+function cleanEnv(val?: string): string {
+  return (val || "").trim().replace(/^["']|["']$/g, "");
+}
+
+export function getRazorpayKeyId(): string {
+  return cleanEnv(process.env.RAZORPAY_KEY_ID);
+}
+
+export function getRazorpayKeySecret(): string {
+  return cleanEnv(process.env.RAZORPAY_KEY_SECRET);
+}
+
 export function isRazorpayConfigured(): boolean {
-  return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  return Boolean(getRazorpayKeyId() && getRazorpayKeySecret());
 }
 
 export function getRazorpayInstance(): Razorpay | null {
-  const key_id = process.env.RAZORPAY_KEY_ID;
-  const key_secret = process.env.RAZORPAY_KEY_SECRET;
+  const key_id = getRazorpayKeyId();
+  const key_secret = getRazorpayKeySecret();
   if (!key_id || !key_secret) return null;
   return new Razorpay({ key_id, key_secret });
 }
@@ -17,7 +29,7 @@ export function verifyRazorpayPaymentSignature(params: {
   razorpayPaymentId: string;
   razorpaySignature: string;
 }): boolean {
-  const secret = process.env.RAZORPAY_KEY_SECRET;
+  const secret = getRazorpayKeySecret();
   if (!secret) return false;
 
   const expected = crypto

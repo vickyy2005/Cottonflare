@@ -1,7 +1,11 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createPendingOrder, getProductById, getStoreData } from "@/lib/db";
-import { getRazorpayInstance, isRazorpayConfigured } from "@/lib/razorpay";
+import {
+  getRazorpayInstance,
+  getRazorpayKeyId,
+  isRazorpayConfigured,
+} from "@/lib/razorpay";
 import { CartItem, Order, OrderItem } from "@/types/store";
 
 export async function POST(req: NextRequest) {
@@ -114,17 +118,28 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       mode,
-      keyId: process.env.RAZORPAY_KEY_ID || "rzp_test_demo_cottonflare",
+      keyId: getRazorpayKeyId() || "rzp_test_demo_cottonflare",
       razorpayOrderId,
       orderNumber,
       amountInPaise,
       totalAmount,
       currency: "INR",
     });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Create checkout order error:", error);
+    const rzpDesc =
+      typeof error === "object" &&
+      error !== null &&
+      "error" in error &&
+      typeof (error as { error?: { description?: unknown } }).error?.description === "string"
+        ? (error as { error: { description: string } }).error.description
+        : null;
     return NextResponse.json(
-      { error: "Failed to initiate checkout order." },
+      {
+        error: rzpDesc
+          ? `Payment gateway error: ${rzpDesc}`
+          : "Failed to initiate checkout order.",
+      },
       { status: 500 }
     );
   }

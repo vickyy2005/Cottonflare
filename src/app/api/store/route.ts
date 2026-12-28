@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStoreData } from "@/lib/db";
-import { isRazorpayConfigured } from "@/lib/razorpay";
+import { getRazorpayKeyId, isRazorpayConfigured } from "@/lib/razorpay";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export async function GET() {
     integrations: {
       supabaseConfigured: data.backendMode === "supabase",
       razorpayConfigured: isRazorpayConfigured(),
-      razorpayKeyId: process.env.RAZORPAY_KEY_ID || null,
+      razorpayKeyId: getRazorpayKeyId() || null,
     },
   });
 }
