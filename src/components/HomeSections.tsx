@@ -2,10 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Sparkles, Star } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, Sparkles, Star, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import ProductCard from "@/components/ProductCard";
-import { Product } from "@/types/store";
+import { CustomerReview, Product } from "@/types/store";
 
 function ProductCarouselSection({
   title,
@@ -110,6 +110,7 @@ export default function HomeSections() {
   const reviewScrollRef = useRef<HTMLDivElement>(null);
   const [isPausedCats, setIsPausedCats] = useState(false);
   const [isPausedReviews, setIsPausedReviews] = useState(false);
+  const [activeReview, setActiveReview] = useState<CustomerReview | null>(null);
 
   const bestSellers = products.filter(
     (p) => p.isBestSeller || p.sectionTag === "best-sellers"
@@ -419,63 +420,40 @@ export default function HomeSections() {
               className="flex gap-5 overflow-x-auto no-scrollbar py-2 px-1"
             >
               {[...reviews, ...reviews].map((rev, loopIdx) => (
-                <div
+                <button
                   key={`${rev.id}-${loopIdx}`}
-                  className="group shrink-0 w-[285px] sm:w-[295px] bg-[#141418]/95 hover:bg-[#191920] backdrop-blur-xl rounded-2xl overflow-hidden border border-white/10 shadow-[0_10px_28px_rgba(0,0,0,0.22)] hover:shadow-[0_16px_38px_rgba(0,0,0,0.34)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+                  type="button"
+                  onClick={() => setActiveReview(rev)}
+                  className="group text-left shrink-0 w-[250px] sm:w-[270px] bg-[#141418]/95 hover:bg-[#191920] backdrop-blur-xl rounded-2xl overflow-hidden border border-white/15 shadow-[0_10px_28px_rgba(0,0,0,0.25)] hover:shadow-[0_18px_40px_rgba(0,0,0,0.38)] hover:-translate-y-1 transition-all duration-300 flex flex-col cursor-pointer"
                 >
-                  {/* DM Header */}
-                  <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 bg-[#1C1C23]/90">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-8 h-8 rounded-full p-[2px] bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] shrink-0">
-                        <span className="w-full h-full rounded-full bg-[#141418] flex items-center justify-center text-[11px] font-bold text-white">
-                          {rev.customerName.charAt(0).toUpperCase()}
-                        </span>
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-white truncate">
-                          {rev.customerName}
-                        </p>
-                        <p className="text-[10px] text-neutral-400 truncate">
-                          @{rev.handle}
-                        </p>
-                      </div>
+                  <div className="relative w-full aspect-[3/4.6] bg-[#0E0E13] overflow-hidden">
+                    <img
+                      src={rev.productImage}
+                      alt={`Customer review - ${rev.customerName}`}
+                      className="w-full h-full object-contain bg-[#101015] transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
+                    <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-0.5 bg-black/70 backdrop-blur-md border border-white/15 px-2 py-0.5 rounded-full shadow-xs">
+                      {Array.from({ length: 5 }).map((_, idx) => (
+                        <Star
+                          key={idx}
+                          className="w-2.5 h-2.5 text-[#F59E0B] fill-[#F59E0B]"
+                        />
+                      ))}
                     </div>
-                    <span className="text-[10px] text-neutral-500 shrink-0">
-                      {rev.timestamp}
+                    <span className="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-md border border-white/15 text-[#F9D8DF] text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs">
+                      Verified Order
                     </span>
                   </div>
 
-                  {/* DM Body */}
-                  <div className="p-3.5 space-y-3 flex-1 flex flex-col justify-between">
-                    <div className="relative overflow-hidden rounded-xl aspect-[4/3] bg-neutral-900">
-                      <img
-                        src={rev.productImage}
-                        alt={`Order from ${rev.customerName}`}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="absolute top-2 left-2 inline-flex items-center gap-0.5 bg-black/65 backdrop-blur-md border border-white/15 px-2 py-0.5 rounded-full shadow-xs">
-                        {Array.from({ length: 5 }).map((_, idx) => (
-                          <Star
-                            key={idx}
-                            className="w-2.5 h-2.5 text-[#F59E0B] fill-[#F59E0B]"
-                          />
-                        ))}
-                      </div>
-                      <span className="absolute bottom-2 right-2 bg-black/65 backdrop-blur-md border border-white/15 text-[#F9D8DF] text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs">
-                        Verified Order
-                      </span>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="bg-[#24242D] border border-white/10 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-[11px] leading-relaxed text-neutral-100">
-                        {rev.message}
-                      </div>
-                      <div className="bg-gradient-to-r from-[#8B5CF6] via-[#C84371] to-[#E11D48] rounded-2xl rounded-br-sm px-3.5 py-2 text-[11px] text-white ml-auto max-w-[88%] shadow-xs">
-                        {rev.reply}
-                      </div>
-                    </div>
+                  <div className="px-3.5 py-2.5 border-t border-white/10 bg-[#18181F] flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold text-white truncate">
+                      {rev.customerName}
+                    </p>
+                    <span className="text-[10px] text-neutral-400 shrink-0">
+                      Tap to view
+                    </span>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -490,6 +468,39 @@ export default function HomeSections() {
           </div>
         </div>
       </section>
+
+      {/* Review Screenshot Lightbox */}
+      {activeReview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+          <div
+            className="fixed inset-0"
+            onClick={() => setActiveReview(null)}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 w-full max-w-md bg-[#141418] border border-white/15 rounded-2xl overflow-hidden shadow-2xl">
+            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 bg-[#1B1B22]">
+              <p className="text-xs font-semibold text-white truncate">
+                {activeReview.customerName}
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveReview(null)}
+                aria-label="Close review"
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 bg-[#0E0E13] max-h-[80vh] overflow-y-auto flex justify-center">
+              <img
+                src={activeReview.productImage}
+                alt={activeReview.customerName}
+                className="w-full h-auto max-h-[74vh] object-contain rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
