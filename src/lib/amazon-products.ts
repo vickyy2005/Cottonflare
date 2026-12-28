@@ -721,7 +721,7 @@ export const AMAZON_STORE_PRODUCTS: Product[] = [
     createdAt: "2026-12-28T09:21:00Z",
   },
 
-  // ── TABLE DECOR (Hanging & Space Ornaments) ────────────────────────────────
+  // ── DECOR PIECE (Hanging & Space Ornaments) ────────────────────────────────
   {
     id: "amz-b0hp87rcbq",
     name: "Handmade Crochet Evil Eye Hanging Ornament (Nazar Battu)",
@@ -731,7 +731,7 @@ export const AMAZON_STORE_PRODUCTS: Product[] = [
     price: 299,
     originalPrice: 499,
     discountPercent: 40,
-    categorySlug: "table-decor",
+    categorySlug: "decor-piece",
     sectionTag: "best-sellers",
     image: "/images/amazon/B0HP87RCBQ.jpg",
     images: ["/images/amazon/B0HP87RCBQ.jpg"],
@@ -762,7 +762,7 @@ export const AMAZON_STORE_PRODUCTS: Product[] = [
     price: 299,
     originalPrice: 499,
     discountPercent: 40,
-    categorySlug: "table-decor",
+    categorySlug: "decor-piece",
     sectionTag: "catalogue",
     image: "/images/amazon/B0HP6FNZJD.jpg",
     images: ["/images/amazon/B0HP6FNZJD.jpg"],
