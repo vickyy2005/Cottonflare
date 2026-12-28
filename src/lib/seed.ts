@@ -1,4 +1,5 @@
 import { StoreDatabase } from "@/types/store";
+import { AMAZON_STORE_PRODUCTS } from "@/lib/amazon-products";
 
 export const INITIAL_STORE_DATA: StoreDatabase = {
   settings: {
@@ -356,7 +357,10 @@ export const INITIAL_STORE_DATA: StoreDatabase = {
       categorySlug: "hair-accessories",
       sectionTag: "hair-accessories",
       image: "/images/pearl-lotus-hairpin.jpg",
-      images: ["/images/pearl-lotus-hairpin.jpg"],
+      images: [
+        "/images/pearl-lotus-hairpin.jpg",
+        "/images/amazon/B0HQFNN9FD.jpg",
+      ],
       variants: ["Pink And White", "Custom Color Lotus"],
       specs: [
         { label: "Brand", value: "Cotton Flare" },
@@ -406,6 +410,7 @@ export const INITIAL_STORE_DATA: StoreDatabase = {
       isActive: true,
       createdAt: "2026-12-14T10:00:00Z",
     },
+    ...AMAZON_STORE_PRODUCTS,
   ],
   orders: [
     {
