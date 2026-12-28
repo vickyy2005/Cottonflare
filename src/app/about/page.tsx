@@ -114,7 +114,7 @@ export default function AboutPage() {
                 <img
                   src={settings.founderImage}
                   alt={settings.founderName}
-                  className="w-full object-cover aspect-[4/4.3]"
+                  className="w-full object-cover object-top aspect-[4/4.3]"
                 />
               </div>
               <div className="absolute -bottom-3 left-4 right-4 bg-white/90 backdrop-blur-md border border-white rounded-xl px-4 py-2.5 shadow-md flex items-center justify-between text-xs">

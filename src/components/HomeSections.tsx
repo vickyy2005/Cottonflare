@@ -333,7 +333,7 @@ export default function HomeSections() {
               <img
                 src={settings.founderImage}
                 alt={settings.founderName}
-                className="w-full aspect-[4/4.3] object-cover"
+                className="w-full aspect-[4/4.3] object-cover object-top"
               />
             </div>
           </div>
