@@ -357,7 +357,7 @@ export default function CheckoutModal() {
                         {p.name} ({item.variant}) × {item.quantity}
                         {item.customNote && (
                           <span className="block text-[11px] text-[#8C1D2B]">
-                            Custom: {item.customNote}
+                            Custom Name: {item.customNote}
                           </span>
                         )}
                       </span>

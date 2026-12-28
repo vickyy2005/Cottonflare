@@ -122,7 +122,7 @@ export default function CartDrawer() {
                     </p>
                     {item.customNote && (
                       <p className="text-[11px] text-[#8C1D2B] bg-[#FFF5F7] border border-[#F5DCE2] rounded px-2 py-1 mt-1">
-                        Custom: {item.customNote}
+                        Custom Name: {item.customNote}
                       </p>
                     )}
                     <div className="mt-2.5 flex items-center justify-between">

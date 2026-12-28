@@ -46,7 +46,7 @@ const CRAFT_STEPS = [
 const FAQS = [
   {
     q: "Can I customize bouquet colors, flower count, or wrapping paper?",
-    a: "Yes! Every Cotton Flare product is handcrafted to order. Open any product and type your color, ribbon, or gift message preferences in the Custom Requirements box before adding to cart or buying.",
+    a: "Yes! On embroidered handkerchiefs, you can enter your custom Name / Initial directly in the product details modal before adding to cart or buying. For custom bouquet colors or bulk requests, connect with us directly on WhatsApp.",
   },
   {
     q: "How long do crochet flowers last and how do I clean them?",

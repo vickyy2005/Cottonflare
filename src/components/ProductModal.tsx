@@ -35,6 +35,8 @@ export default function ProductModal() {
 
   if (!selectedProduct) return null;
 
+  const isHandkerchief = selectedProduct.categorySlug === "handkerchiefs";
+  const nameNote = isHandkerchief ? customNote.trim() : "";
   const wishlisted = isWishlisted(selectedProduct.id);
   const gallery =
     selectedProduct.images.length > 0
@@ -193,23 +195,25 @@ export default function ProductModal() {
               </div>
             )}
 
-            {/* Free Text Customer Requirements */}
-            <div className="mt-4">
-              <label
-                htmlFor="custom-req-input"
-                className="block text-[11px] font-semibold uppercase tracking-wider text-[#333] mb-1.5"
-              >
-                Custom Requirements
-              </label>
-              <textarea
-                id="custom-req-input"
-                rows={3}
-                value={customNote}
-                onChange={(e) => setCustomNote(e.target.value)}
-                placeholder="Write your color preference, ribbon choice, or custom note..."
-                className="w-full rounded-xl border border-neutral-300 bg-[#FDF7F0]/60 px-3 py-2 text-xs text-[#222] placeholder:text-neutral-400 focus:outline-none focus:border-[#B82334] focus:bg-white transition-colors"
-              />
-            </div>
+            {/* Custom Name (Handkerchiefs only) */}
+            {isHandkerchief && (
+              <div className="mt-4">
+                <label
+                  htmlFor="custom-req-input"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#333] mb-1.5"
+                >
+                  Custom Name / Initial
+                </label>
+                <input
+                  id="custom-req-input"
+                  type="text"
+                  value={customNote}
+                  onChange={(e) => setCustomNote(e.target.value)}
+                  placeholder="Enter name or initial to embroider..."
+                  className="w-full rounded-xl border border-neutral-300 bg-[#FDF7F0]/60 px-3 py-2 text-xs text-[#222] placeholder:text-neutral-400 focus:outline-none focus:border-[#B82334] focus:bg-white transition-colors"
+                />
+              </div>
+            )}
 
             {/* Quantity */}
             <div className="mt-4">
@@ -243,7 +247,7 @@ export default function ProductModal() {
                 type="button"
                 disabled={selectedProduct.stock <= 0}
                 onClick={() => {
-                  addToCart(selectedProduct, selectedVariant, qty, customNote);
+                  addToCart(selectedProduct, selectedVariant, qty, nameNote);
                   setSelectedProduct(null);
                   setIsCartOpen(true);
                 }}
@@ -271,7 +275,7 @@ export default function ProductModal() {
               type="button"
               disabled={selectedProduct.stock <= 0}
               onClick={() => {
-                addToCart(selectedProduct, selectedVariant, qty, customNote);
+                addToCart(selectedProduct, selectedVariant, qty, nameNote);
                 setSelectedProduct(null);
                 setIsCheckoutOpen(true);
               }}
@@ -286,11 +290,7 @@ export default function ProductModal() {
                   selectedProduct.name
                 }\nStyle Option: ${selectedVariant}\nQuantity: ${qty}\nPrice: ${formatINR(
                   selectedProduct.price * qty
-                )}${
-                  customNote.trim()
-                    ? `\nCustom Requirements: ${customNote.trim()}`
-                    : ""
-                }`
+                )}${nameNote ? `\nCustom Name: ${nameNote}` : ""}`
               )}
               target="_blank"
               rel="noopener noreferrer"
