@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
-import { getWhatsAppUrl, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
+import { getWhatsAppUrl, WHATSAPP_CONTACT_NAME, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
 const TOPIC_CHIPS = [
   "Custom Bouquet Colors",
@@ -106,7 +106,9 @@ export default function ContactPage() {
                     <p className="font-semibold text-[#222]">
                       WhatsApp &amp; Support
                     </p>
-                    <p className="text-neutral-600">{WHATSAPP_DISPLAY}</p>
+                    <p className="text-neutral-600">
+                      {WHATSAPP_CONTACT_NAME} • {WHATSAPP_DISPLAY}
+                    </p>
                     <a
                       href={getWhatsAppUrl("Hi Cotton Flare! I'd like to connect on WhatsApp.")}
                       target="_blank"

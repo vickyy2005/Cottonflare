@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Heart, Instagram, MessageCircle } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
-import { getWhatsAppUrl, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
+import { getWhatsAppUrl, WHATSAPP_CONTACT_NAME, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
 const INSTAGRAM_URL = "https://www.instagram.com/cottonflare_embroidery/";
 const AMAZON_STORE_URL =
@@ -115,7 +115,7 @@ export default function Footer() {
                 className="inline-flex items-center gap-1.5 bg-white/70 hover:bg-white border border-white/90 text-[#15803D] text-xs font-medium px-3.5 py-1.5 rounded-full shadow-xs transition-all"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
-                <span>{WHATSAPP_DISPLAY}</span>
+                <span>{WHATSAPP_CONTACT_NAME} • {WHATSAPP_DISPLAY}</span>
               </a>
             </div>
           </div>
