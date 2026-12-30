@@ -50,6 +50,49 @@ export const metadata: Metadata = {
     : {}),
 };
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://www.cottonflare.com/#website",
+      url: "https://www.cottonflare.com/",
+      name: "Cotton Flare",
+      alternateName: "CottonFlare",
+      description:
+        "Handmade crochet bouquets, hand-embroidered cotton handkerchiefs, floral hair accessories, keychains, sew-on patches, and hoop art crafted in India.",
+    },
+    {
+      "@type": "OnlineStore",
+      "@id": "https://www.cottonflare.com/#store",
+      name: "Cotton Flare",
+      alternateName: "CottonFlare",
+      url: "https://www.cottonflare.com/",
+      logo: "https://www.cottonflare.com/images/cotton-flare-logo.png",
+      image: "https://www.cottonflare.com/images/cotton-flare-logo.png",
+      email: "cottonflareindia@gmail.com",
+      telephone: "+919518817585",
+      founder: {
+        "@type": "Person",
+        name: "Sangeeta Sahni",
+      },
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Raghubir Vihar",
+        addressLocality: "Gharaunda",
+        addressRegion: "Haryana",
+        postalCode: "132114",
+        addressCountry: "IN",
+      },
+      sameAs: [
+        "https://www.instagram.com/cottonflare_embroidery/",
+        "https://youtube.com/@cottonflare_embroidery?si=gaz2n5ySLd9nMW7s",
+        "https://www.amazon.in/stores/CottonFlare/page/A117E5CE-9E4C-4370-BD32-0A6B2CF09034",
+      ],
+    },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -58,6 +101,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${poppins.variable} ${greatVibes.variable}`}>
       <body className="min-h-screen flex flex-col antialiased bg-[#FDF7F0] text-[#222222]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <StoreProvider>
           <StorefrontShell>{children}</StorefrontShell>
         </StoreProvider>
