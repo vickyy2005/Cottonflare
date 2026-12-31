@@ -71,6 +71,7 @@ export default function AdminProductsPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [query, setQuery] = useState("");
@@ -104,19 +105,36 @@ export default function AdminProductsPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loggingIn) return;
     setLoginError(null);
-    const res = await fetch("/api/admin/auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setLoginError(data.error || "Invalid credentials");
-      return;
+    setLoggingIn(true);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const raw = await res.text();
+      let data: { error?: string } = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        setLoginError(
+          "Temporary server response error. Please try signing in again."
+        );
+        return;
+      }
+      if (!res.ok) {
+        setLoginError(data.error || "Invalid credentials");
+        return;
+      }
+      setAuthenticated(true);
+      await loadProducts();
+    } catch {
+      setLoginError("Network error while signing in. Please try again.");
+    } finally {
+      setLoggingIn(false);
     }
-    setAuthenticated(true);
-    await loadProducts();
   };
 
   const handleLogout = async () => {
@@ -408,9 +426,10 @@ export default function AdminProductsPage() {
             </div>
             <button
               type="submit"
-              className="w-full bg-gradient-to-r from-[#B82334] to-[#E65A4F] hover:from-[#991B29] hover:to-[#C94338] text-white text-xs font-semibold uppercase tracking-wider py-3.5 rounded-xl shadow-sm transition-all cursor-pointer"
+              disabled={loggingIn}
+              className="w-full bg-gradient-to-r from-[#B82334] to-[#E65A4F] hover:from-[#991B29] hover:to-[#C94338] disabled:opacity-60 text-white text-xs font-semibold uppercase tracking-wider py-3.5 rounded-xl shadow-sm transition-all cursor-pointer"
             >
-              Sign In
+              {loggingIn ? "Signing In..." : "Sign In"}
             </button>
           </form>
         </div>
