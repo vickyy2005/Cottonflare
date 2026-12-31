@@ -45,9 +45,11 @@ interface ProductFormState {
   originalPrice: string;
   categorySlug: string;
   sectionTag: Product["sectionTag"];
-  image: string;
+  images: string[];
   variants: string;
   isBestSeller: boolean;
+  outOfStock: boolean;
+  savedStock: number;
 }
 
 const EMPTY_FORM: ProductFormState = {
@@ -57,9 +59,11 @@ const EMPTY_FORM: ProductFormState = {
   originalPrice: "1299",
   categorySlug: "bouquets",
   sectionTag: "best-sellers",
-  image: STUDIO_IMAGES[0],
+  images: [STUDIO_IMAGES[0]],
   variants: "Standard Wrap, Gift Box (+Rs. 149)",
   isBestSeller: true,
+  outOfStock: false,
+  savedStock: 20,
 };
 
 export default function AdminProductsPage() {
@@ -74,8 +78,10 @@ export default function AdminProductsPage() {
   const [query, setQuery] = useState("");
   const [modalMode, setModalMode] = useState<"add" | "edit" | null>(null);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
+  const [imageUrlInput, setImageUrlInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [togglingStockId, setTogglingStockId] = useState<string | null>(null);
 
   const loadProducts = useCallback(async () => {
     const res = await fetch("/api/products", { cache: "no-store" });
@@ -120,10 +126,14 @@ export default function AdminProductsPage() {
 
   const openAdd = () => {
     setForm(EMPTY_FORM);
+    setImageUrlInput("");
     setModalMode("add");
   };
 
   const openEdit = (p: Product) => {
+    const gallery = Array.from(
+      new Set([p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean))
+    );
     setForm({
       id: p.id,
       name: p.name,
@@ -132,16 +142,23 @@ export default function AdminProductsPage() {
       originalPrice: String(p.originalPrice),
       categorySlug: p.categorySlug,
       sectionTag: p.sectionTag,
-      image: p.image,
+      images: gallery.length > 0 ? gallery : [STUDIO_IMAGES[0]],
       variants: p.variants.join(", "),
       isBestSeller: p.isBestSeller,
+      outOfStock: p.stock <= 0,
+      savedStock: p.stock > 0 ? p.stock : 20,
     });
+    setImageUrlInput("");
     setModalMode("edit");
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    const cleanImages = Array.from(
+      new Set(form.images.map((u) => u.trim()).filter(Boolean))
+    );
+    const finalImages = cleanImages.length > 0 ? cleanImages : [STUDIO_IMAGES[0]];
     const payload = {
       name: form.name,
       description: form.description,
@@ -149,9 +166,9 @@ export default function AdminProductsPage() {
       originalPrice: Number(form.originalPrice),
       categorySlug: form.categorySlug,
       sectionTag: form.sectionTag,
-      image: form.image,
-      images: [form.image],
-      stock: 20,
+      image: finalImages[0],
+      images: finalImages,
+      stock: form.outOfStock ? 0 : form.savedStock > 0 ? form.savedStock : 20,
       variants: form.variants
         .split(",")
         .map((s) => s.trim())
@@ -192,29 +209,92 @@ export default function AdminProductsPage() {
     }
   };
 
+  const addImageToForm = (url: string) => {
+    const trimmed = url.trim();
+    if (!trimmed) return;
+    setForm((prev) => ({
+      ...prev,
+      images: prev.images.includes(trimmed)
+        ? prev.images
+        : [...prev.images, trimmed],
+    }));
+  };
+
+  const removeImageFromForm = (url: string) => {
+    setForm((prev) => {
+      const next = prev.images.filter((img) => img !== url);
+      return { ...prev, images: next };
+    });
+  };
+
+  const makeMainImage = (url: string) => {
+    setForm((prev) => ({
+      ...prev,
+      images: [url, ...prev.images.filter((img) => img !== url)],
+    }));
+  };
+
   const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
     setUploadingImage(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: fd,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Upload failed");
-        return;
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || `Upload failed for ${file.name}`);
+          continue;
+        }
+        if (data.url) uploadedUrls.push(String(data.url));
       }
-      setForm((prev) => ({ ...prev, image: data.url }));
-      showToast("Image uploaded!");
+      if (uploadedUrls.length > 0) {
+        setForm((prev) => ({
+          ...prev,
+          images: Array.from(new Set([...prev.images, ...uploadedUrls])),
+        }));
+        showToast(
+          uploadedUrls.length > 1
+            ? `${uploadedUrls.length} images uploaded!`
+            : "Image uploaded!"
+        );
+      }
     } finally {
       setUploadingImage(false);
       e.target.value = "";
+    }
+  };
+
+  const toggleOutOfStock = async (prod: Product) => {
+    setTogglingStockId(prod.id);
+    try {
+      const nextStock = prod.stock <= 0 ? 20 : 0;
+      const res = await fetch(`/api/products/${prod.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stock: nextStock }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        showToast(data.error || "Could not update stock");
+        return;
+      }
+      showToast(
+        nextStock === 0
+          ? `"${prod.name}" marked Out of Stock`
+          : `"${prod.name}" marked In Stock`
+      );
+      await Promise.all([loadProducts(), refreshStore()]);
+    } finally {
+      setTogglingStockId(null);
     }
   };
 
@@ -390,6 +470,7 @@ export default function AdminProductsPage() {
                 <th className="px-5 py-3.5">Product</th>
                 <th className="px-5 py-3.5">Collection</th>
                 <th className="px-5 py-3.5">Price</th>
+                <th className="px-5 py-3.5">Availability</th>
                 <th className="px-5 py-3.5 text-right">Edit / Delete</th>
               </tr>
             </thead>
@@ -410,6 +491,11 @@ export default function AdminProductsPage() {
                         <p className="text-[11px] text-neutral-500 line-clamp-1 max-w-md">
                           {prod.description}
                         </p>
+                        {prod.images && prod.images.length > 1 && (
+                          <span className="inline-block mt-0.5 text-[10px] font-medium text-[#9F2B55] bg-[#FCEEF2] px-2 py-0.5 rounded-full">
+                            {prod.images.length} images
+                          </span>
+                        )}
                       </div>
                     </div>
                   </td>
@@ -425,6 +511,25 @@ export default function AdminProductsPage() {
                         {formatINR(prod.originalPrice)}
                       </span>
                     )}
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <button
+                      type="button"
+                      disabled={togglingStockId === prod.id}
+                      onClick={() => toggleOutOfStock(prod)}
+                      title="Click to toggle In Stock / Out of Stock"
+                      className={`text-[11px] font-semibold px-3 py-1 rounded-full border transition-colors cursor-pointer ${
+                        prod.stock <= 0
+                          ? "bg-red-50 border-red-200 text-red-700 hover:bg-red-100"
+                          : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                      }`}
+                    >
+                      {togglingStockId === prod.id
+                        ? "Updating..."
+                        : prod.stock <= 0
+                        ? "Out of Stock"
+                        : "In Stock"}
+                    </button>
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     <div className="inline-flex items-center gap-2">
@@ -566,18 +671,19 @@ export default function AdminProductsPage() {
                 />
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
                   <label className="block font-semibold">
-                    Product Image (upload or pick preset)
+                    Product Images ({form.images.length} selected)
                   </label>
                   <label className="inline-flex items-center gap-1.5 bg-[#FAF2E9] hover:bg-[#F9D8DF] text-[#B82334] font-semibold px-3 py-1 rounded-full border border-[#F3C5CE] cursor-pointer transition-colors">
                     <Upload className="w-3.5 h-3.5" />
                     <span>
-                      {uploadingImage ? "Uploading..." : "Upload Image"}
+                      {uploadingImage ? "Uploading..." : "Upload Images"}
                     </span>
                     <input
                       type="file"
+                      multiple
                       accept="image/jpeg,image/png,image/webp"
                       onChange={handleImageUpload}
                       disabled={uploadingImage}
@@ -585,31 +691,97 @@ export default function AdminProductsPage() {
                     />
                   </label>
                 </div>
-                <div className="flex gap-2 overflow-x-auto pb-2">
-                  {STUDIO_IMAGES.map((img) => (
-                    <button
-                      key={img}
-                      type="button"
-                      onClick={() => setForm({ ...form, image: img })}
-                      className={`w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer ${
-                        form.image === img
-                          ? "border-[#B82334]"
-                          : "border-transparent"
-                      }`}
-                    >
-                      <img
-                        src={img}
-                        alt=""
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
+
+                {/* Selected Gallery Images */}
+                {form.images.length > 0 && (
+                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 p-2.5 rounded-xl bg-[#FDF7F0] border border-[#EFE6DE]">
+                    {form.images.map((imgUrl, idx) => (
+                      <div
+                        key={imgUrl}
+                        className="relative group rounded-lg overflow-hidden border border-white shadow-xs bg-white aspect-square"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`Product ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        {idx === 0 ? (
+                          <span className="absolute bottom-1 left-1 bg-[#B82334] text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                            Main
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => makeMainImage(imgUrl)}
+                            className="absolute bottom-1 left-1 bg-black/70 hover:bg-[#B82334] text-white text-[9px] font-semibold px-1.5 py-0.5 rounded cursor-pointer"
+                          >
+                            Set Main
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeImageFromForm(imgUrl)}
+                          aria-label="Remove image"
+                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Preset Quick-Add Strip */}
+                <div>
+                  <span className="block text-[10px] text-neutral-500 mb-1">
+                    Tap presets to add more images:
+                  </span>
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {STUDIO_IMAGES.map((img) => {
+                      const selected = form.images.includes(img);
+                      return (
+                        <button
+                          key={img}
+                          type="button"
+                          onClick={() =>
+                            selected
+                              ? removeImageFromForm(img)
+                              : addImageToForm(img)
+                          }
+                          className={`w-11 h-11 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer ${
+                            selected ? "border-[#B82334]" : "border-transparent"
+                          }`}
+                        >
+                          <img
+                            src={img}
+                            alt=""
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <input
-                  value={form.image}
-                  onChange={(e) => setForm({ ...form, image: e.target.value })}
-                  className="w-full border border-neutral-300 rounded-xl px-3 py-1.5 text-xs"
-                />
+
+                {/* Add Image by URL */}
+                <div className="flex gap-2">
+                  <input
+                    value={imageUrlInput}
+                    onChange={(e) => setImageUrlInput(e.target.value)}
+                    placeholder="Paste extra image URL (https://... or /images/...)"
+                    className="flex-1 border border-neutral-300 rounded-xl px-3 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addImageToForm(imageUrlInput);
+                      setImageUrlInput("");
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#FAF2E9] hover:bg-[#F9D8DF] border border-[#F3C5CE] text-[#B82334] font-semibold cursor-pointer"
+                  >
+                    + Add URL
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -624,16 +796,29 @@ export default function AdminProductsPage() {
                 />
               </div>
 
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={form.isBestSeller}
-                  onChange={(e) =>
-                    setForm({ ...form, isBestSeller: e.target.checked })
-                  }
-                />
-                <span>Feature in Best Sellers</span>
-              </label>
+              <div className="flex flex-wrap items-center gap-5 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.isBestSeller}
+                    onChange={(e) =>
+                      setForm({ ...form, isBestSeller: e.target.checked })
+                    }
+                  />
+                  <span>Feature in Best Sellers</span>
+                </label>
+
+                <label className="flex items-center gap-2 text-red-700 font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.outOfStock}
+                    onChange={(e) =>
+                      setForm({ ...form, outOfStock: e.target.checked })
+                    }
+                  />
+                  <span>Mark as Out of Stock</span>
+                </label>
+              </div>
 
               <button
                 type="submit"

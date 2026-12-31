@@ -37,6 +37,7 @@ export default function ProductModal() {
 
   const isHandkerchief = selectedProduct.categorySlug === "handkerchiefs";
   const nameNote = isHandkerchief ? customNote.trim() : "";
+  const outOfStock = selectedProduct.stock <= 0;
   const wishlisted = isWishlisted(selectedProduct.id);
   const gallery =
     selectedProduct.images.length > 0
@@ -73,15 +74,22 @@ export default function ProductModal() {
                 {selectedProduct.discountPercent}% OFF
               </span>
             )}
+            {outOfStock && (
+              <div className="absolute inset-0 bg-black/45 backdrop-blur-[1px] flex items-center justify-center">
+                <span className="bg-white/95 text-[#222] text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-wider shadow">
+                  Out of Stock
+                </span>
+              </div>
+            )}
           </div>
           {gallery.length > 1 && (
-            <div className="flex gap-2">
+            <div className="flex gap-2 overflow-x-auto pb-1">
               {gallery.map((img, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => setActiveImage(img)}
-                  className={`w-16 h-16 rounded-lg overflow-hidden border-2 cursor-pointer ${
+                  className={`w-16 h-16 shrink-0 rounded-lg overflow-hidden border-2 cursor-pointer ${
                     activeImage === img
                       ? "border-[#B82334]"
                       : "border-transparent"
@@ -108,13 +116,18 @@ export default function ProductModal() {
               {selectedProduct.name}
             </h2>
 
-            <div className="mt-2.5 flex items-baseline gap-3">
+            <div className="mt-2.5 flex flex-wrap items-center gap-3">
               <span className="text-xl font-bold text-[#C63B2B]">
                 {formatINR(selectedProduct.price)}
               </span>
               {selectedProduct.originalPrice > selectedProduct.price && (
                 <span className="text-sm text-neutral-400 line-through">
                   {formatINR(selectedProduct.originalPrice)}
+                </span>
+              )}
+              {outOfStock && (
+                <span className="bg-red-100 text-red-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wide">
+                  Out of Stock
                 </span>
               )}
             </div>
@@ -245,15 +258,15 @@ export default function ProductModal() {
             <div className="flex gap-2">
               <button
                 type="button"
-                disabled={selectedProduct.stock <= 0}
+                disabled={outOfStock}
                 onClick={() => {
                   addToCart(selectedProduct, selectedVariant, qty, nameNote);
                   setSelectedProduct(null);
                   setIsCartOpen(true);
                 }}
-                className="flex-1 border border-[#B82334] bg-[#FFF5F7] hover:bg-[#FCEEF1] disabled:border-neutral-300 disabled:bg-neutral-100 disabled:text-neutral-400 text-[#B82334] text-xs font-semibold uppercase tracking-wider py-3 rounded-xl transition-colors cursor-pointer"
+                className="flex-1 border border-[#B82334] bg-[#FFF5F7] hover:bg-[#FCEEF1] disabled:border-neutral-300 disabled:bg-neutral-100 disabled:text-neutral-400 disabled:cursor-not-allowed text-[#B82334] text-xs font-semibold uppercase tracking-wider py-3 rounded-xl transition-colors cursor-pointer"
               >
-                ADD TO CART
+                {outOfStock ? "OUT OF STOCK" : "ADD TO CART"}
               </button>
               <button
                 type="button"
@@ -273,15 +286,15 @@ export default function ProductModal() {
 
             <button
               type="button"
-              disabled={selectedProduct.stock <= 0}
+              disabled={outOfStock}
               onClick={() => {
                 addToCart(selectedProduct, selectedVariant, qty, nameNote);
                 setSelectedProduct(null);
                 setIsCheckoutOpen(true);
               }}
-              className="w-full bg-gradient-to-r from-[#B82334] to-[#E65A4F] hover:from-[#991B29] hover:to-[#C94338] disabled:from-neutral-300 disabled:to-neutral-300 text-white text-xs font-semibold uppercase tracking-wider py-3 rounded-xl shadow-sm transition-all cursor-pointer"
+              className="w-full bg-gradient-to-r from-[#B82334] to-[#E65A4F] hover:from-[#991B29] hover:to-[#C94338] disabled:from-neutral-300 disabled:to-neutral-300 disabled:cursor-not-allowed text-white text-xs font-semibold uppercase tracking-wider py-3 rounded-xl shadow-sm transition-all cursor-pointer"
             >
-              BUY NOW
+              {outOfStock ? "OUT OF STOCK" : "BUY NOW"}
             </button>
 
             <a

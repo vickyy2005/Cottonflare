@@ -58,7 +58,7 @@ export default function ProductCard({ product }: { product: Product }) {
         {outOfStock && (
           <div className="absolute inset-0 bg-black/45 backdrop-blur-[1px] flex items-center justify-center">
             <span className="bg-white/95 text-[#222] text-xs font-semibold px-3.5 py-1 rounded-full uppercase tracking-wider shadow">
-              Sold Out
+              Out of Stock
             </span>
           </div>
         )}
