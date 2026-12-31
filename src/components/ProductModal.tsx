@@ -125,9 +125,17 @@ export default function ProductModal() {
                   {formatINR(selectedProduct.originalPrice)}
                 </span>
               )}
-              {outOfStock && (
+              {outOfStock ? (
                 <span className="bg-red-100 text-red-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wide">
                   Out of Stock
+                </span>
+              ) : selectedProduct.stock <= 5 ? (
+                <span className="bg-amber-100 text-amber-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                  Only {selectedProduct.stock} left
+                </span>
+              ) : (
+                <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                  In Stock ({selectedProduct.stock})
                 </span>
               )}
             </div>
@@ -229,28 +237,37 @@ export default function ProductModal() {
             )}
 
             {/* Quantity */}
-            <div className="mt-4">
+            <div className="mt-4 flex items-center gap-3">
               <div className="inline-flex items-center border border-neutral-300 rounded-lg">
                 <button
                   type="button"
+                  disabled={outOfStock || qty <= 1}
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  className="px-3 py-1.5 hover:bg-neutral-100 cursor-pointer"
+                  className="px-3 py-1.5 hover:bg-neutral-100 disabled:opacity-40 cursor-pointer"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-4 text-sm font-medium">{qty}</span>
+                <span className="px-4 text-sm font-medium">
+                  {outOfStock ? 0 : qty}
+                </span>
                 <button
                   type="button"
+                  disabled={outOfStock || qty >= selectedProduct.stock}
                   onClick={() =>
                     setQty((q) =>
                       Math.min(Math.max(1, selectedProduct.stock), q + 1)
                     )
                   }
-                  className="px-3 py-1.5 hover:bg-neutral-100 cursor-pointer"
+                  className="px-3 py-1.5 hover:bg-neutral-100 disabled:opacity-40 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
+              {!outOfStock && selectedProduct.stock <= 5 && (
+                <span className="text-[11px] text-amber-700 font-medium">
+                  Max {selectedProduct.stock} available
+                </span>
+              )}
             </div>
           </div>
 

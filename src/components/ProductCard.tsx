@@ -55,12 +55,18 @@ export default function ProductCard({ product }: { product: Product }) {
           <Heart className={`w-4 h-4 ${wishlisted ? "fill-current" : ""}`} />
         </button>
 
-        {outOfStock && (
+        {outOfStock ? (
           <div className="absolute inset-0 bg-black/45 backdrop-blur-[1px] flex items-center justify-center">
             <span className="bg-white/95 text-[#222] text-xs font-semibold px-3.5 py-1 rounded-full uppercase tracking-wider shadow">
               Out of Stock
             </span>
           </div>
+        ) : (
+          product.stock <= 5 && (
+            <span className="absolute bottom-2.5 right-2.5 bg-amber-100/95 text-amber-900 border border-amber-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
+              Only {product.stock} left
+            </span>
+          )
         )}
       </div>
 

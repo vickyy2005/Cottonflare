@@ -43,13 +43,12 @@ interface ProductFormState {
   description: string;
   price: string;
   originalPrice: string;
+  stock: string;
   categorySlug: string;
   sectionTag: Product["sectionTag"];
   images: string[];
   variants: string;
   isBestSeller: boolean;
-  outOfStock: boolean;
-  savedStock: number;
 }
 
 const EMPTY_FORM: ProductFormState = {
@@ -57,13 +56,12 @@ const EMPTY_FORM: ProductFormState = {
   description: "",
   price: "799",
   originalPrice: "1299",
+  stock: "20",
   categorySlug: "bouquets",
   sectionTag: "best-sellers",
   images: [STUDIO_IMAGES[0]],
   variants: "Standard Wrap, Gift Box (+Rs. 149)",
   isBestSeller: true,
-  outOfStock: false,
-  savedStock: 20,
 };
 
 export default function AdminProductsPage() {
@@ -76,6 +74,9 @@ export default function AdminProductsPage() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [query, setQuery] = useState("");
+  const [stockFilter, setStockFilter] = useState<
+    "all" | "in-stock" | "low-stock" | "out-of-stock"
+  >("all");
   const [modalMode, setModalMode] = useState<"add" | "edit" | null>(null);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [imageUrlInput, setImageUrlInput] = useState("");
@@ -140,13 +141,12 @@ export default function AdminProductsPage() {
       description: p.description,
       price: String(p.price),
       originalPrice: String(p.originalPrice),
+      stock: String(Math.max(0, p.stock)),
       categorySlug: p.categorySlug,
       sectionTag: p.sectionTag,
       images: gallery.length > 0 ? gallery : [STUDIO_IMAGES[0]],
       variants: p.variants.join(", "),
       isBestSeller: p.isBestSeller,
-      outOfStock: p.stock <= 0,
-      savedStock: p.stock > 0 ? p.stock : 20,
     });
     setImageUrlInput("");
     setModalMode("edit");
@@ -159,6 +159,7 @@ export default function AdminProductsPage() {
       new Set(form.images.map((u) => u.trim()).filter(Boolean))
     );
     const finalImages = cleanImages.length > 0 ? cleanImages : [STUDIO_IMAGES[0]];
+    const parsedStock = Math.max(0, Math.floor(Number(form.stock) || 0));
     const payload = {
       name: form.name,
       description: form.description,
@@ -168,7 +169,7 @@ export default function AdminProductsPage() {
       sectionTag: form.sectionTag,
       image: finalImages[0],
       images: finalImages,
-      stock: form.outOfStock ? 0 : form.savedStock > 0 ? form.savedStock : 20,
+      stock: parsedStock,
       variants: form.variants
         .split(",")
         .map((s) => s.trim())
@@ -273,10 +274,10 @@ export default function AdminProductsPage() {
     }
   };
 
-  const toggleOutOfStock = async (prod: Product) => {
+  const updateProductStock = async (prod: Product, nextStockRaw: number) => {
+    const nextStock = Math.max(0, Math.floor(nextStockRaw));
     setTogglingStockId(prod.id);
     try {
-      const nextStock = prod.stock <= 0 ? 20 : 0;
       const res = await fetch(`/api/products/${prod.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -284,13 +285,13 @@ export default function AdminProductsPage() {
       });
       if (!res.ok) {
         const data = await res.json();
-        showToast(data.error || "Could not update stock");
+        showToast(data.error || "Could not update inventory");
         return;
       }
       showToast(
         nextStock === 0
-          ? `"${prod.name}" marked Out of Stock`
-          : `"${prod.name}" marked In Stock`
+          ? `"${prod.name}" is now Out of Stock`
+          : `"${prod.name}" inventory updated to ${nextStock}`
       );
       await Promise.all([loadProducts(), refreshStore()]);
     } finally {
@@ -309,15 +310,40 @@ export default function AdminProductsPage() {
     }
   };
 
+  const inventoryStats = useMemo(() => {
+    let inStock = 0;
+    let lowStock = 0;
+    let outOfStock = 0;
+    for (const p of products) {
+      if (p.stock <= 0) outOfStock++;
+      else if (p.stock <= 5) lowStock++;
+      else inStock++;
+    }
+    return {
+      total: products.length,
+      inStock,
+      lowStock,
+      outOfStock,
+    };
+  }, [products]);
+
   const filtered = useMemo(() => {
-    if (!query.trim()) return products;
+    let list = products;
+    if (stockFilter === "in-stock") {
+      list = list.filter((p) => p.stock > 5);
+    } else if (stockFilter === "low-stock") {
+      list = list.filter((p) => p.stock > 0 && p.stock <= 5);
+    } else if (stockFilter === "out-of-stock") {
+      list = list.filter((p) => p.stock <= 0);
+    }
+    if (!query.trim()) return list;
     const q = query.trim().toLowerCase();
-    return products.filter(
+    return list.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.categorySlug.toLowerCase().includes(q)
     );
-  }, [products, query]);
+  }, [products, query, stockFilter]);
 
   if (authenticated === null) {
     return (
@@ -446,6 +472,54 @@ export default function AdminProductsPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+        {/* Inventory Overview Cards (Click to filter) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            {
+              key: "all" as const,
+              label: "All Products",
+              count: inventoryStats.total,
+              tone: "bg-white border-[#EFE6DE] text-[#222]",
+              activeTone: "ring-2 ring-[#B82334] border-[#B82334]",
+            },
+            {
+              key: "in-stock" as const,
+              label: "In Stock (>5)",
+              count: inventoryStats.inStock,
+              tone: "bg-emerald-50/70 border-emerald-200 text-emerald-800",
+              activeTone: "ring-2 ring-emerald-500 border-emerald-500",
+            },
+            {
+              key: "low-stock" as const,
+              label: "Low Stock (1–5)",
+              count: inventoryStats.lowStock,
+              tone: "bg-amber-50/80 border-amber-200 text-amber-800",
+              activeTone: "ring-2 ring-amber-500 border-amber-500",
+            },
+            {
+              key: "out-of-stock" as const,
+              label: "Out of Stock (0)",
+              count: inventoryStats.outOfStock,
+              tone: "bg-red-50/80 border-red-200 text-red-700",
+              activeTone: "ring-2 ring-red-500 border-red-500",
+            },
+          ].map((card) => (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => setStockFilter(card.key)}
+              className={`rounded-2xl border p-3.5 text-left transition-all cursor-pointer shadow-xs ${card.tone} ${
+                stockFilter === card.key ? card.activeTone : "hover:opacity-90"
+              }`}
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80">
+                {card.label}
+              </p>
+              <p className="text-xl font-bold mt-1">{card.count}</p>
+            </button>
+          ))}
+        </div>
+
         {/* Search */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:w-80">
@@ -470,7 +544,7 @@ export default function AdminProductsPage() {
                 <th className="px-5 py-3.5">Product</th>
                 <th className="px-5 py-3.5">Collection</th>
                 <th className="px-5 py-3.5">Price</th>
-                <th className="px-5 py-3.5">Availability</th>
+                <th className="px-5 py-3.5">Inventory / Stock</th>
                 <th className="px-5 py-3.5 text-right">Edit / Delete</th>
               </tr>
             </thead>
@@ -513,23 +587,53 @@ export default function AdminProductsPage() {
                     )}
                   </td>
                   <td className="px-5 py-3.5">
-                    <button
-                      type="button"
-                      disabled={togglingStockId === prod.id}
-                      onClick={() => toggleOutOfStock(prod)}
-                      title="Click to toggle In Stock / Out of Stock"
-                      className={`text-[11px] font-semibold px-3 py-1 rounded-full border transition-colors cursor-pointer ${
-                        prod.stock <= 0
-                          ? "bg-red-50 border-red-200 text-red-700 hover:bg-red-100"
-                          : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                      }`}
-                    >
-                      {togglingStockId === prod.id
-                        ? "Updating..."
-                        : prod.stock <= 0
-                        ? "Out of Stock"
-                        : "In Stock"}
-                    </button>
+                    <div className="flex flex-col items-start gap-1.5">
+                      <span
+                        className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                          prod.stock <= 0
+                            ? "bg-red-50 border-red-200 text-red-700"
+                            : prod.stock <= 5
+                            ? "bg-amber-50 border-amber-200 text-amber-800"
+                            : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                        }`}
+                      >
+                        {prod.stock <= 0
+                          ? "Out of Stock (0)"
+                          : prod.stock <= 5
+                          ? `Low Stock (${prod.stock} left)`
+                          : `In Stock (${prod.stock})`}
+                      </span>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={togglingStockId === prod.id || prod.stock <= 0}
+                          onClick={() => updateProductStock(prod, prod.stock - 1)}
+                          title="Decrease stock by 1"
+                          className="w-6 h-6 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 font-bold cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <button
+                          type="button"
+                          disabled={togglingStockId === prod.id}
+                          onClick={() => updateProductStock(prod, prod.stock + 1)}
+                          title="Increase stock by 1"
+                          className="w-6 h-6 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 font-bold cursor-pointer"
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          disabled={togglingStockId === prod.id}
+                          onClick={() =>
+                            updateProductStock(prod, prod.stock <= 0 ? 20 : 0)
+                          }
+                          className="text-[10px] font-semibold px-2 py-0.5 rounded border border-neutral-300 bg-[#FAF5EF] hover:bg-[#F9D8DF] text-[#222] cursor-pointer"
+                        >
+                          {prod.stock <= 0 ? "Restock (20)" : "Set 0"}
+                        </button>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     <div className="inline-flex items-center gap-2">
@@ -589,7 +693,7 @@ export default function AdminProductsPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">
                     Sale Price (₹) *
@@ -612,6 +716,21 @@ export default function AdminProductsPage() {
                     value={form.originalPrice}
                     onChange={(e) =>
                       setForm({ ...form, originalPrice: e.target.value })
+                    }
+                    className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Stock Qty *
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    value={form.stock}
+                    onChange={(e) =>
+                      setForm({ ...form, stock: e.target.value })
                     }
                     className="w-full border border-neutral-300 rounded-xl px-3 py-2 text-sm"
                   />
@@ -811,12 +930,15 @@ export default function AdminProductsPage() {
                 <label className="flex items-center gap-2 text-red-700 font-semibold cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={form.outOfStock}
+                    checked={(Number(form.stock) || 0) <= 0}
                     onChange={(e) =>
-                      setForm({ ...form, outOfStock: e.target.checked })
+                      setForm({
+                        ...form,
+                        stock: e.target.checked ? "0" : "20",
+                      })
                     }
                   />
-                  <span>Mark as Out of Stock</span>
+                  <span>Mark as Out of Stock (Qty 0)</span>
                 </label>
               </div>
 

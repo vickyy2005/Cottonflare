@@ -151,13 +151,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (loadingStore || !hydratedStorage || products.length === 0) return;
-    const validIds = new Set(products.map((p) => p.id));
+    const productMap = new Map(products.map((p) => [p.id, p]));
     setCart((prev) => {
-      const next = prev.filter((item) => validIds.has(item.productId));
-      return next.length === prev.length ? prev : next;
+      let changed = false;
+      const next = prev
+        .map((item) => {
+          const prod = productMap.get(item.productId);
+          if (!prod || !prod.isActive || prod.stock <= 0) {
+            changed = true;
+            return null;
+          }
+          if (item.quantity > prod.stock) {
+            changed = true;
+            return { ...item, quantity: prod.stock };
+          }
+          return item;
+        })
+        .filter((item): item is CartItem => item !== null);
+      return changed ? next : prev;
     });
     setWishlist((prev) => {
-      const next = prev.filter((id) => validIds.has(id));
+      const next = prev.filter((id) => productMap.has(id));
       return next.length === prev.length ? prev : next;
     });
   }, [loadingStore, hydratedStorage, products]);
@@ -179,6 +193,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       qty = 1,
       customNote?: string
     ) => {
+      if (product.stock <= 0) {
+        showToast("This product is currently out of stock");
+        return;
+      }
       const chosenVariant = variant || product.variants[0] || "Standard";
       const cleanNote = customNote?.trim() || "";
       setCart((prev) => {
